@@ -50,7 +50,7 @@
 
         <activity
             android:name="net.toload.main.hd.MainActivity"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|uiMode"
             android:hardwareAccelerated="true"
             android:exported="true"
             android:label="@string/app_name">
@@ -63,6 +63,7 @@
         <!-- 新增備忘錄的小視窗：輸入法視窗裡無法開 Dialog、也收不到鍵盤輸入，改開獨立 task 的 Activity -->
         <activity
             android:name="net.toload.main.hd.ui.MemoEditActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:excludeFromRecents="true"
             android:exported="false"
             android:taskAffinity=""

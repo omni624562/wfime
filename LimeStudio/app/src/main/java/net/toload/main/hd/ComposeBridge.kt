@@ -315,7 +315,6 @@ object ComposeBridge {
     fun createSettingsView(
         context: Context,
         viewModelStoreOwner: ViewModelStoreOwner,
-        showTopBar: Boolean,
         onHelp: Runnable
     ): View? {
         return try {
@@ -335,7 +334,7 @@ object ComposeBridge {
                     val viewModel = ViewModelProvider(viewModelStoreOwner, factory)[SettingsViewModel::class.java]
 
                     LimeTheme {
-                        MainScreen(viewModel = viewModel, showTopBar = showTopBar, onHelp = { onHelp.run() })
+                        MainScreen(viewModel = viewModel, onHelp = { onHelp.run() })
                     }
                 }
             }

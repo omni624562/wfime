@@ -366,7 +366,7 @@ public class LIMEKeyboardSwitcher {
         }
 
         // Only run main logic if kid hasn't been set by emergency fallback yet
-        boolean isTablet = mThemedContext.getResources().getBoolean(R.bool.is_tablet);
+        boolean isTablet = net.toload.main.hd.ui.AdaptiveLayout.isTabletKeyboardWindow(mThemedContext);
         android.util.Log.d("LIME_KBD", "setKeyboardMode: isTablet=" + isTablet);
 
         if (kid == null && kobj != null) {

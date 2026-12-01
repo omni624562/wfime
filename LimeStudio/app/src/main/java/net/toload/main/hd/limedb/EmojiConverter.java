@@ -29,13 +29,12 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.graphics.Paint;
+import android.util.LruCache;
 
 import androidx.core.graphics.PaintCompat;
 
 import java.util.LinkedList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import net.toload.main.hd.Lime;
 import net.toload.main.hd.data.Mapping;
@@ -52,21 +51,34 @@ public class EmojiConverter extends SQLiteOpenHelper {
     private final static int DATABASE_VERSION = 1;
 
 
-    // 裝置字型是否能顯示該 emoji 的快取;顯示不了的(豆腐格)不進候選列
-    private final static Map<String, Boolean> glyphCache = new ConcurrentHashMap<>();
+    static final int MAX_GLYPH_CACHE_ENTRIES = 2048;
+
+    // 裝置字型是否能顯示該 emoji 的有界快取;顯示不了的(豆腐格)不進候選列
+    private final static LruCache<String, Boolean> glyphCache = new LruCache<>(MAX_GLYPH_CACHE_ENTRIES);
     private final static Paint glyphPaint = new Paint();
+
+    public static void clearGlyphCache() {
+        glyphCache.evictAll();
+    }
+
+    static int glyphCacheSize() {
+        return glyphCache.size();
+    }
 
     public EmojiConverter(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
 
     static boolean canRender(String emoji) {
+        if (emoji == null) return false;
         Boolean cached = glyphCache.get(emoji);
         if (cached != null)
             return cached;
         boolean sysGlyph;
         try {
-            sysGlyph = PaintCompat.hasGlyph(glyphPaint, emoji);
+            synchronized (glyphPaint) {
+                sysGlyph = PaintCompat.hasGlyph(glyphPaint, emoji);
+            }
         } catch (Exception e) {
             sysGlyph = true; // 檢查失敗時寧可顯示
         }

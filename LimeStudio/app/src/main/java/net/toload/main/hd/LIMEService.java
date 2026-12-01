@@ -165,6 +165,9 @@ public class LIMEService extends InputMethodService implements
     private int mImeOptions;
     private int mOrientation;
     private int mHardkeyboardHidden;
+    private int mScreenWidthDp;
+    private int mScreenHeightDp;
+    private int mUiModeNight;
     private boolean mPredicting;
     private Context mThemeContext;
     Mapping selectedCandidate; // Jeremy '12,5,7 renamed from firstMacthed
@@ -324,6 +327,13 @@ public class LIMEService extends InputMethodService implements
         activatedIMShortNameList = new ArrayList<>();
         activeIM = mLIMEPref.getActiveIM();
 
+        Configuration initConf = getResources().getConfiguration();
+        mOrientation = initConf.orientation;
+        mHardkeyboardHidden = initConf.hardKeyboardHidden;
+        mScreenWidthDp = initConf.screenWidthDp;
+        mScreenHeightDp = initConf.screenHeightDp;
+        mUiModeNight = initConf.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+
         // Initialize helper classes
         mIMSwitchHelper = new IMSwitchHelper(mLIMEPref, getResources());
 
@@ -418,15 +428,30 @@ public class LIMEService extends InputMethodService implements
 
         // Jeremy '12,4,7 add hardkeyboard hidden configuration changed event and clear
         // composing to avoid fc.
-        if (conf.orientation != mOrientation || conf.hardKeyboardHidden != mHardkeyboardHidden) {
+        boolean orientationOrKeyboardChanged =
+                conf.orientation != mOrientation || conf.hardKeyboardHidden != mHardkeyboardHidden;
+        if (orientationOrKeyboardChanged) {
             // Jeremy '12,4,21 force clear the composing buffer
             clearComposing(true);
 
             mOrientation = conf.orientation;
             mHardkeyboardHidden = conf.hardKeyboardHidden;
         }
-        initialViewAndSwitcher(true);
-        mKeyboardSwitcher.resetKeyboards(true);
+        int uiModeNight = conf.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        boolean layoutChanged = orientationOrKeyboardChanged
+                || conf.screenWidthDp != mScreenWidthDp
+                || conf.screenHeightDp != mScreenHeightDp
+                || uiModeNight != mUiModeNight;
+        mScreenWidthDp = conf.screenWidthDp;
+        mScreenHeightDp = conf.screenHeightDp;
+        mUiModeNight = uiModeNight;
+
+        if (layoutChanged) {
+            initialViewAndSwitcher(true);
+            if (mKeyboardSwitcher != null) {
+                mKeyboardSwitcher.resetKeyboards(true);
+            }
+        }
         super.onConfigurationChanged(conf);
 
     }
@@ -459,15 +484,9 @@ public class LIMEService extends InputMethodService implements
             boolean isSystemDarkMode = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
             boolean isLightMode = isMaterial3 && !isSystemDarkMode;
 
-            if (isLightMode) {
-                if (isMaterial3) {
-                    window.setNavigationBarColor(mThemeContext.getResources().getColor(net.toload.main.hd.R.color.md_theme_surface, mThemeContext.getTheme()));
-                }
-            } else {
-                if (isMaterial3) {
-                    window.setNavigationBarColor(mThemeContext.getResources().getColor(net.toload.main.hd.R.color.md_theme_surface, mThemeContext.getTheme()));
-                }
-            }
+            // Edge-to-edge: let the keyboard/panel view extend cleanly behind the navigation bar
+            // instead of calling deprecated Window.setNavigationBarColor().
+            window.setNavigationBarContrastEnforced(false);
             // 淺色時導覽列用深色圖示（原本的 SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR）
             new androidx.core.view.WindowInsetsControllerCompat(window, decorView)
                     .setAppearanceLightNavigationBars(isLightMode);
@@ -692,7 +711,7 @@ public class LIMEService extends InputMethodService implements
      */
     public int getKeyboardLayoutWidth() {
         int width = getMaxWidth();
-        if (BuildConfig.IS_TABLET
+        if (net.toload.main.hd.ui.AdaptiveLayout.isTabletKeyboardWindow(this)
                 && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE
                 && mLIMEPref.getSplitKeyboard() == 0 && mLIMEPref.getShowArrowKeys() == 0) {
             return Math.round(width * TABLET_LANDSCAPE_KEYBOARD_WIDTH);
@@ -708,7 +727,7 @@ public class LIMEService extends InputMethodService implements
 
     // forCode:這段字根對應的組字碼(查詢結果用);顯示時組字已經變了就不顯示。null 表示不檢查
     private void showComposingPopup(String text, String forCode) {
-        if (net.toload.main.hd.BuildConfig.IS_TABLET) {
+        if (net.toload.main.hd.ui.AdaptiveLayout.isTabletKeyboardWindow(this)) {
             // 查詢執行緒呼叫時也要回到主執行緒並確認組字沒變,和手機的浮窗一樣
             mMainHandler.post(() -> {
                 if (forCode != null && !forCode.contentEquals(mComposing)) return;
@@ -751,7 +770,7 @@ public class LIMEService extends InputMethodService implements
             mCandidateViewInInputView.setComposingText("");
             mCandidateViewInInputView.setRawKeycode("");
         }
-        if (net.toload.main.hd.BuildConfig.IS_TABLET) {
+        if (net.toload.main.hd.ui.AdaptiveLayout.isTabletKeyboardWindow(this)) {
             return;
         }
         // Ensure popup operations run on main thread
@@ -2700,7 +2719,7 @@ public class LIMEService extends InputMethodService implements
     private void showIMSwitchNotification(String imName) {
         if (imName == null || imName.isEmpty()) return;
 
-        if (net.toload.main.hd.BuildConfig.IS_TABLET) {
+        if (net.toload.main.hd.ui.AdaptiveLayout.isTabletKeyboardWindow(this)) {
             return;
         }
 
@@ -4482,6 +4501,27 @@ public class LIMEService extends InputMethodService implements
         }
 
         super.onDestroy();
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (SearchSrv != null) {
+            SearchSrv.trimMemory(level);
+        }
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            net.toload.main.hd.limedb.EmojiConverter.clearGlyphCache();
+            mTextBeforeCursorCache = null;
+            mTextBeforeCursorCacheValid = false;
+            if (mEmojiKeyboardView instanceof ComposeWrapperView && !mEmojiKeyboardView.isShown()) {
+                ((ComposeWrapperView) mEmojiKeyboardView).dispose();
+                mEmojiKeyboardView = null;
+            }
+            if (mMemoKeyboardView instanceof ComposeWrapperView && !mMemoKeyboardView.isShown()) {
+                ((ComposeWrapperView) mMemoKeyboardView).dispose();
+                mMemoKeyboardView = null;
+            }
+        }
     }
 
     @Override

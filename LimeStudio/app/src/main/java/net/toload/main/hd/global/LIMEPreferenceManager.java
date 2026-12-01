@@ -162,7 +162,7 @@ public class LIMEPreferenceManager {
     }
 
     public boolean getShowNumberRowInEnglish() {
-        if (ctx.getResources().getBoolean(R.bool.is_tablet)) {
+        if (net.toload.main.hd.ui.AdaptiveLayout.isTabletKeyboardWindow(ctx)) {
             return true;
         }
         return sp.getBoolean("number_row_in_english", true);

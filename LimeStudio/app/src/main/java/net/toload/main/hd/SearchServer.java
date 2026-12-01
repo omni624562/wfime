@@ -1777,6 +1777,29 @@ public class SearchServer {
 
     }
 
+    /**
+     * Release cached lookup tables under memory pressure (e.g. Android 17 RAM-based limits).
+     */
+    public void trimMemory(int level) {
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            if (engcache != null) engcache.clear();
+            if (emojicache != null) emojicache.clear();
+            if (relatedPhraseCache != null) relatedPhraseCache.clear();
+            if (phraseWordsCache != null) phraseWordsCache.clear();
+            if (segmentCache != null) segmentCache.clear();
+        }
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
+            clear();
+            clearRelatedCaches();
+            if (topWordsCache != null) topWordsCache.clear();
+            if (prefixCache != null) prefixCache.clear();
+            if (englishPrefixCache != null) englishPrefixCache.clear();
+            if (pairCache != null) pairCache.clear();
+            if (threeCodeCache != null) threeCodeCache.clear();
+            charFrequencyTotalCache.clear();
+        }
+    }
+
     public List<Mapping> getEnglishSuggestions(String word) {
 
         long startTime = 0;

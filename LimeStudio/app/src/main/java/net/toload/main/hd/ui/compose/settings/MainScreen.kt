@@ -30,20 +30,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import net.toload.main.hd.R
+import net.toload.main.hd.ui.AdaptiveLayout
 
 /**
- * 設定首頁（MainActivity）：手機上面是標題列（「麥田輸入法」＋右上角選單「使用說明」），平板不顯示標題列。
- * 取代原本的 activity_main.xml（CoordinatorLayout＋MaterialToolbar），位置照舊：手機的標題列延伸到狀態列底下，
- * 設定內容只避開左右的系統列、下面延伸到導覽列底下；平板的設定內容從螢幕最上面開始。
+ * 設定首頁（MainActivity）：手機上面是標題列（「麥田輸入法」＋右上角選單「使用說明」），平板／寬視窗不顯示標題列。
+ * 改由 LocalConfiguration 即時判斷視窗寬度，以支援 Android 17 大螢幕自由縮放與分割視窗動態切換。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(viewModel: SettingsViewModel, showTopBar: Boolean, onHelp: () -> Unit) {
+fun MainScreen(viewModel: SettingsViewModel, onHelp: () -> Unit) {
+    val showTopBar = !AdaptiveLayout.isExpandedWidth(LocalConfiguration.current)
     Column(Modifier.fillMaxSize()) {
         if (showTopBar) {
             var menuExpanded by remember { mutableStateOf(false) }

@@ -71,8 +71,8 @@ public class MainActivity extends AppCompatActivity {
         // Enable Dynamic Colors for Material You (Android 12+)
         com.google.android.material.color.DynamicColors.applyToActivitiesIfAvailable(this.getApplication());
 
-        // Enable Edge-to-Edge
-        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        // Enable Edge-to-Edge (Android 15-17 compliant, replaces deprecated setDecorFitsSystemWindows)
+        androidx.activity.EdgeToEdge.enable(this);
 
         super.onCreate(savedInstanceState);
 
@@ -117,9 +117,8 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // 設定首頁（Compose）：手機有標題列與「使用說明」選單，平板不顯示標題列
-        boolean isTablet = this.getResources().getConfiguration().screenWidthDp >= 600;
-        android.view.View settingsView = ComposeBridge.INSTANCE.createSettingsView(this, this, !isTablet,
+        // 設定首頁（Compose）：由 MainScreen 依視窗寬度動態決定是否顯示標題列
+        android.view.View settingsView = ComposeBridge.INSTANCE.createSettingsView(this, this,
                 this::showHelpDialog);
         if (settingsView != null) {
             setContentView(settingsView);

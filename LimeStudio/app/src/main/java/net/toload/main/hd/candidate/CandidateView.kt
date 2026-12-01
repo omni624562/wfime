@@ -349,7 +349,10 @@ open class CandidateView @JvmOverloads constructor(
     @Composable
     private fun CandidateBarWithImeName() {
         val labelWidth = androidx.compose.ui.res.dimensionResource(R.dimen.candidate_view_right_margin)
-        if (!net.toload.main.hd.BuildConfig.IS_TABLET || labelWidth <= 0.dp) {
+        val isTabletWindow = net.toload.main.hd.ui.AdaptiveLayout.isTabletKeyboardWindow(
+            androidx.compose.ui.platform.LocalConfiguration.current
+        )
+        if (!isTabletWindow || labelWidth <= 0.dp) {
             CandidateRow()
             return
         }
@@ -557,7 +560,9 @@ open class CandidateView @JvmOverloads constructor(
                     if (isToolbarMode) {
                         ToolbarRow(candidateFontSize)
                     } else {
-                        val isTablet = net.toload.main.hd.BuildConfig.IS_TABLET
+                        val isTablet = net.toload.main.hd.ui.AdaptiveLayout.isTabletKeyboardWindow(
+                            androidx.compose.ui.platform.LocalConfiguration.current
+                        )
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
