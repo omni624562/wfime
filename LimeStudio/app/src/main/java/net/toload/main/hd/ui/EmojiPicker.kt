@@ -40,9 +40,19 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import kotlinx.coroutines.launch
 
+/**
+ * 搜尋模式與查詢字。由面板的 View 持有,不放在 remember:接上/拔掉實體鍵盤、轉向時輸入法會重建畫面,
+ * remember 的值會消失,面板還開著但按鍵就打進文件裡了。
+ */
+class EmojiSearchState {
+    val mode = mutableStateOf(false)
+    val query = mutableStateOf("")
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun EmojiPicker(
+    searchState: EmojiSearchState,
     onEmojiClick: (String) -> Unit,
     onBackClick: () -> Unit,
     onBackspaceClick: () -> Unit,
@@ -61,8 +71,8 @@ fun EmojiPicker(
     var tonePrefs by remember { mutableStateOf(loadTonePrefs(context)) }
 
     // 搜尋模式(英文關鍵字;輸入用內建迷你鍵盤,因為選擇器本身就在輸入法視窗內)
-    var searchMode by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
+    var searchMode by searchState.mode
+    var searchQuery by searchState.query
 
     // Categories (using Material Icons + localized a11y descriptions)
     val categories: List<Pair<ImageVector, Int>> = listOf(

@@ -25,6 +25,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.compose.ui.graphics.toArgb
 import net.toload.main.hd.ui.DarkKeyboardPanelColors
 import net.toload.main.hd.ui.EmojiPicker
+import net.toload.main.hd.ui.EmojiSearchState
 import net.toload.main.hd.ui.LightKeyboardPanelColors
 import net.toload.main.hd.ui.MemoPanel
 import net.toload.main.hd.ui.compose.settings.MainScreen
@@ -88,6 +89,7 @@ object ComposeBridge {
             val density = context.resources.displayMetrics.density
             val heightPx = (heightDp * density).toInt()
             val systemBarPaddingDp = 0 // Set to 0 to remove redundant bottom spacing as the system already handles IME navigation bar
+            val searchState = EmojiSearchState() // 重建畫面後仍保留搜尋狀態
 
             val composeView = ComposeView(context).apply {
                 layoutParams = android.widget.FrameLayout.LayoutParams(
@@ -105,6 +107,7 @@ object ComposeBridge {
                 setContent {
                     LimeTheme {
                         EmojiPicker(
+                            searchState = searchState,
                             onEmojiClick = { emoji ->
                                 if (BuildConfig.DEBUG) android.util.Log.d("EMOJI_DEBUG", "Emoji clicked: $emoji")
                                 service.onText(emoji)
