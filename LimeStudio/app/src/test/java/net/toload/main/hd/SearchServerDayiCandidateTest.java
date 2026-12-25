@@ -93,6 +93,10 @@ public class SearchServerDayiCandidateTest {
         insert(db, "dayi", "a.na", "佽", 0, 0);
         insert(db, "dayi", "df", "里", 0, 300);
         insert(db, "dayi", "u", "艸", 0, 10);
+        insert(db, "dayi", "5rj5", "珉", 0, 0); // 不在 Big5
+        insert(db, "dayi", "5r", "玒", 0, 5);
+        insert(db, "dayi", "5", "王", 0, 500);
+        insert(db, "dayi", "r5", "匡", 0, 50);
         insert(db, "phonetic", "j", "甲", 1, 0);
         insert(db, "phonetic", "ji", "丙", 1, 0);
         insert(db, "phonetic", "jio", "丁", 1, 0);
@@ -124,6 +128,27 @@ public class SearchServerDayiCandidateTest {
         assertEquals(Arrays.asList("曀"), words("dfu"));
         assertTrue(words("dfm").isEmpty());
         assertEquals(Arrays.asList("佽"), words("a.a"));
+    }
+
+    // 三碼沒有 Big5 字時補列的字
+    private List<String> rareWords(String code) {
+        List<String> words = new ArrayList<>();
+        for (Mapping m : searchServer.getThreeCodeNonBig5Mappings(code)) words.add(m.getWord());
+        return words;
+    }
+
+    @Test
+    public void threeCodeNonBig5OnlyWhenNoBig5Word() {
+        assertEquals(Arrays.asList("珉"), rareWords("5r5"));
+        assertEquals(Arrays.asList("珉"), words("5rj5"));
+        // 已有 Big5 字的三碼、不是三碼、查無字的都不補
+        assertTrue(rareWords("nh1").isEmpty());
+        assertTrue(rareWords("5rj5").isEmpty());
+        assertTrue(rareWords("zzz").isEmpty());
+        // 連打切分不用罕用字:5r5 仍切成 王＋匡,也不算可接續的碼
+        assertEquals("王匡", searchServer.getSegmentedPhraseMappings("5r5").get(0).getWord());
+        assertTrue(!searchServer.canExtendCode("5r5"));
+        assertEquals(null, searchServer.getTopExactMapping("5r5"));
     }
 
     @Test

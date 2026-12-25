@@ -940,6 +940,20 @@ public class SearchServer {
         return result;
     }
 
+    /**
+     * 大易三碼沒有任何 Big5 字時,改列 Big5 以外的字(例如 5r5 → 5rj5 珉),簡體字仍不列。
+     * 只給候選列補在切開的詞後面用;連打切分不用這些字,避免切出罕用字。
+     */
+    public List<Mapping> getThreeCodeNonBig5Mappings(String rawCode) {
+        List<Mapping> result = new LinkedList<>();
+        if (rawCode == null || rawCode.length() != 3 || !tablename.startsWith("dayi")) return result;
+        String code = rawCode.toLowerCase(Locale.US);
+        if (!threeCodeWords(code).isEmpty()) return result;
+        for (Mapping m : dbadapter.getDayiThreeCodeWords(tablename, code, 50))
+            if (!hasSimplifiedChar(m.getWord())) result.add(m);
+        return result;
+    }
+
     // ---- 切分內部工具(皆經 LRU 快取) ----
 
     /** 連打切分/連打模式查一段碼的字:碼完全相符的字,沒有時(3 碼)用三碼的字 */

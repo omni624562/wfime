@@ -3119,12 +3119,17 @@ public class LIMEService extends InputMethodService implements
                     // don't suppress the English word; English stays first, emojis follow.
                     if (activeIM != null && activeIM.startsWith("dayi") && !finalKeyString.isEmpty()) {
                         boolean hasNonEmoji = false;
+                        boolean hasSingleWord = false; // 有單字(學過的切分詞不算)
                         for (Mapping m : list) {
-                            if (!m.isEmojiRecord()) {
-                                hasNonEmoji = true;
+                            if (m.isEmojiRecord()) continue;
+                            hasNonEmoji = true;
+                            if (!m.isComposingCodeRecord() && m.getWord() != null
+                                    && m.getWord().codePointCount(0, m.getWord().length()) == 1) {
+                                hasSingleWord = true;
                                 break;
                             }
                         }
+                        int rarePos; // 罕用字插入的位置:詞的後面
                         if (!hasNonEmoji) {
                             Mapping rawEnglish = new Mapping();
                             rawEnglish.setWord(finalKeyString);
@@ -3136,11 +3141,12 @@ public class LIMEService extends InputMethodService implements
                             // 字母、數字、符號混合的字根碼 → 中文放最前,空白鍵直接上字;
                             // 純字母(可能是英文,如 sorry)或純數字(如 123456789)→ 原始碼維持第一,中文接在後面
                             List<Mapping> segmentedList = SearchSrv.getSegmentedPhraseMappings(finalKeyString);
-                            if (segmentedList != null && !segmentedList.isEmpty()) {
-                                int pos = ComposingRules.rawCodeFirst(finalKeyString) ? 1 : 0;
+                            int pos = ComposingRules.rawCodeFirst(finalKeyString) ? 1 : 0;
+                            if (segmentedList != null) {
                                 for (Mapping segmented : segmentedList)
                                     list.add(pos++, segmented);
                             }
+                            rarePos = pos;
                         } else {
                             // 整串碼剛好是某個單字的碼(一下 ee9＝征、大家 vm,＝稼),切成常用字明顯更可能時切開的詞排第一
                             Mapping split = SearchSrv.getSplitOverWholeMapping(finalKeyString);
@@ -3149,6 +3155,13 @@ public class LIMEService extends InputMethodService implements
                                 while (pos < list.size() && list.get(pos).isComposingCodeRecord()) pos++;
                                 list.add(pos, split);
                             }
+                            rarePos = 0;
+                            while (rarePos < list.size() && !list.get(rarePos).isEmojiRecord()) rarePos++;
+                        }
+                        // 三碼沒有 Big5 字時才列的罕用字(例如 5r5 的 珉),接在切開的詞或學過的詞後面
+                        if (!hasSingleWord) {
+                            for (Mapping rare : SearchSrv.getThreeCodeNonBig5Mappings(finalKeyString))
+                                list.add(rarePos++, rare);
                         }
                     }
 
