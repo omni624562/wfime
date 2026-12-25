@@ -92,9 +92,10 @@ object ComposeBridge {
             val searchState = EmojiSearchState() // 重建畫面後仍保留搜尋狀態
 
             val composeView = ComposeView(context).apply {
+                // 高度由 EmojiPicker 決定(搜尋時小鍵盤佔位,面板要加高)
                 layoutParams = android.widget.FrameLayout.LayoutParams(
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    heightPx
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
                 )
                 // Bypass WindowRecomposer lookup with our own Recomposer — same as CandidateView.kt.
                 setParentCompositionContext(recomposer)

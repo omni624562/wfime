@@ -114,9 +114,15 @@ fun EmojiPicker(
         selectedCategoryIndex = pagerState.currentPage
     }
 
+    // 搜尋且顯示迷你鍵盤時加高,讓結果區露出約兩列;螢幕矮(手機橫放)時最高到狀態列與導覽列之間
+    val configuration = LocalConfiguration.current
+    val panelHeight = if (searchMode && !hasHardKeyboard(configuration))
+        (configuration.screenHeightDp - 72).coerceIn(300, 390) else 300
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .height(panelHeight.dp)
             .background(backgroundColor)
             // Apply bottom padding to the whole column so the bottom bar sits ABOVE the system nav bar
             .padding(bottom = bottomPaddingDp.dp) 
@@ -407,8 +413,7 @@ fun EmojiSearchPane(
     val results = remember(query) { searchEmojis(query) }
 
     // 接著實體鍵盤時隱藏迷你鍵盤(輸入走硬體按鍵橋接),拔掉後自動恢復
-    val hasHardKeyboard = LocalConfiguration.current.hardKeyboardHidden ==
-            android.content.res.Configuration.HARDKEYBOARDHIDDEN_NO
+    val hasHardKeyboard = hasHardKeyboard(LocalConfiguration.current)
 
     // 讓實體鍵盤也能輸入搜尋:註冊橋接,LIMEService.onKeyDown 會把
     // a-z/空白/倒退/Esc 餵進來
@@ -508,6 +513,9 @@ fun EmojiSearchPane(
         }
     }
 }
+
+private fun hasHardKeyboard(configuration: android.content.res.Configuration): Boolean =
+    configuration.hardKeyboardHidden == android.content.res.Configuration.HARDKEYBOARDHIDDEN_NO
 
 private fun searchEmojis(query: String): List<Emoji> {
     if (query.isBlank()) return emptyList()
