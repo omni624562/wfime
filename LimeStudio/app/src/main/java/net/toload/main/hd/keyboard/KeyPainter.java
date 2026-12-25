@@ -42,6 +42,7 @@ final class KeyPainter {
     int mKeyTextColorPressed; // Jeremy '15,5,13
     int mFunctionKeyTextColorNormal;
     int mFunctionKeyTextColorPressed; // Jeremy '15,5,13
+    int mActionKeyTextColor;
     int mKeySubLabelTextColorNormal; // Jeremy '12,4,29
     int mKeySubLabelTextColorPressed; // Jeremy '15,5,13
     Paint mPaint;
@@ -226,14 +227,12 @@ final class KeyPainter {
                 paint.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.NORMAL));
             }
             paint.setTextSize(labelSize);
-            // 沒有副標籤的標籤比按鍵寬時（如英文介面切換鍵的 "Chuyin"）等比例縮小字級，左右各留 5%
-            if (!hasSubLabel) {
-                float availableWidth = (drawWidth - padding.left - padding.right) * 0.9f;
-                int fittedSize = fitLabelTextSize(labelSize, paint.measureText(label), availableWidth);
-                if (fittedSize != labelSize) {
-                    labelSize = fittedSize;
-                    paint.setTextSize(labelSize);
-                }
+            // 沒有超出時不變；主標籤太寬時等比例縮小，左右各留 5%
+            float availableWidth = (drawWidth - padding.left - padding.right) * 0.9f;
+            int fittedSize = fitLabelTextSize(labelSize, paint.measureText(label), availableWidth);
+            if (fittedSize != labelSize) {
+                labelSize = fittedSize;
+                paint.setTextSize(labelSize);
             }
 
             final int labelHeight;
@@ -255,14 +254,15 @@ final class KeyPainter {
                 paint.setShadowLayer(mShadowRadius, 0, 0, mShadowColor);
             final int centerX = (drawWidth + padding.left - padding.right) / 2;
             final int centerY = (drawHeight + padding.top - padding.bottom) / 2;
+            final int actionColor = mActionKeyTextColor != 0 ? mActionKeyTextColor : mFunctionKeyTextColorPressed;
             final int keyColor = isActionKey
-                    ? mFunctionKeyTextColorPressed  // action key always contrasts against primary background
-                    : key.isFunctionalKey()
+                    ? actionColor  // action key always contrasts against primary background
+                    : isFunctionalKey
                             ? (key.pressed ? mFunctionKeyTextColorPressed : mFunctionKeyTextColorNormal)
                             : (key.pressed ? mKeyTextColorPressed : mKeyTextColorNormal);
             final int subKeyColor = isActionKey
-                    ? mFunctionKeyTextColorPressed
-                    : key.isFunctionalKey()
+                    ? actionColor
+                    : isFunctionalKey
                             ? (key.pressed ? mFunctionKeyTextColorPressed : mFunctionKeyTextColorNormal)
                             : (key.pressed ? mKeySubLabelTextColorPressed : mKeySubLabelTextColorNormal);
 
@@ -311,15 +311,23 @@ final class KeyPainter {
 
                 } else { // landscape keyboard
                     paint.setColor(subKeyColor);
-                    // if (subLabel.length() > 2) // draw sub keys as portrait keys in two rows.
-                    // paint.setTextSize(subLabelSize * 2 / 3); //123 EN in landscape is usually to
-                    // wide.
-                    canvas.drawText(subLabel, centerX - subLabelWidth, baseline, paint);
+                    float actualSubWidth = paint.measureText(subLabel);
+                    paint.setTextSize(labelSize);
+                    paint.setTypeface(mKeyTextStyle);
+                    float actualMainWidth = paint.measureText(label);
+                    float gap = Math.max(4f, drawWidth * 0.04f);
+                    float totalWidth = actualSubWidth + gap + actualMainWidth;
+                    float startX = (drawWidth + padding.left - padding.right - totalWidth) / 2f;
+
+                    paint.setTextSize(subLabelSize);
+                    paint.setTypeface(Typeface.DEFAULT_BOLD);
+                    paint.setColor(subKeyColor);
+                    canvas.drawText(subLabel, startX + actualSubWidth / 2f, baseline, paint);
 
                     paint.setTextSize(labelSize);
                     paint.setTypeface(mKeyTextStyle);
                     paint.setColor(keyColor);
-                    canvas.drawText(label, centerX + labelWidth / 2, baseline, paint);
+                    canvas.drawText(label, startX + actualSubWidth + gap + actualMainWidth / 2f, baseline, paint);
 
                 }
 
@@ -342,11 +350,13 @@ final class KeyPainter {
             else {
                 icon.setState(drawableState);
             }
+            if (icon != null) {
 
             // Apply tint to ALL icons based on key state and type
+            int actionIconColor = mActionKeyTextColor != 0 ? mActionKeyTextColor : mFunctionKeyTextColorPressed;
             int iconTintColor = isActionKey
-                    ? mFunctionKeyTextColorPressed  // action key always contrasts against primary background
-                    : key.isFunctionalKey()
+                    ? actionIconColor  // action key always contrasts against primary background
+                    : isFunctionalKey
                             ? (key.pressed ? mFunctionKeyTextColorPressed : mFunctionKeyTextColorNormal)
                             : (key.pressed ? mKeyTextColorPressed : mKeyTextColorNormal);
             
@@ -396,6 +406,7 @@ final class KeyPainter {
             icon.setBounds(0, 0, drawableWidth, drawableHeight);
             icon.draw(canvas);
             canvas.translate(-drawableX, -drawableY);
+            }
         }
         canvas.translate(-key.x - kbdPaddingLeft, -key.y - kbdPaddingTop);
     }

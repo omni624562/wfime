@@ -35,6 +35,7 @@
 
     <string name="dialog_confirm">確認</string>
     <string name="dialog_cancel">取消</string>
+    <string name="dialog_close">關閉</string>
 
 
 
@@ -113,10 +114,37 @@
     <string name="label_symbol_mode" translatable="false">\?123</string>
 
     <!-- Clipboard paste (剪貼簿貼上) -->
-    <string name="clipboard_empty">剪貼簿沒有內容 | Clipboard is empty</string>
+    <string name="clipboard_empty">剪貼簿沒有內容</string>
 
     <!-- Database error notice (字庫查詢錯誤提示) -->
-    <string name="db_query_error">字庫查詢失敗,請到設定重新載入輸入法字庫 | Dictionary query failed, please reload the IM tables in Settings</string>
+    <string name="db_query_error">字庫查詢失敗，請到設定重新匯入輸入法字庫</string>
+
+    <!-- 候選列與工具列無障礙說明 -->
+    <string name="toolbar_memo">常用備忘錄</string>
+    <string name="toolbar_emoji">表情符號</string>
+    <string name="toolbar_paste">貼上剪貼簿</string>
+    <string name="toolbar_voice_input">語音輸入</string>
+    <string name="toolbar_settings">開啟設定</string>
+    <string name="candidate_clear">清除組字</string>
+    <string name="candidate_prev_page">上一頁</string>
+    <string name="candidate_next_page">下一頁</string>
+    <string name="panel_back_to_keyboard">返回鍵盤</string>
+
+    <!-- 首次設定引導 -->
+    <string name="setup_status_title">開始使用前</string>
+    <string name="setup_status_enable_step">步驟 1：在系統設定啟用「麥田輸入法」</string>
+    <string name="setup_status_enable_button">前往啟用</string>
+    <string name="setup_status_select_step">步驟 2：將目前輸入法切換為「麥田輸入法」</string>
+    <string name="setup_status_select_button">選擇輸入法</string>
+    <string name="setup_status_ready">已完成設定，麥田輸入法可供使用</string>
+    <string name="setup_im_recommended">推薦</string>
+    <string name="setup_im_supported_formats">匯入失敗。支援格式：.cin、.lime、.txt，或檔名以 %1$s 開頭的 .limedb 檔。</string>
+    <string name="setup_im_process_lost">頁面已重新整理，請再選取一次檔案。</string>
+    <string name="import_dialog_disabled_im">尚未匯入</string>
+    <string name="import_dialog_disabled_related">需至少 2 個字</string>
+    <string name="import_dialog_preview">要匯入的文字：%1$s</string>
+    <string name="import_dialog_code_placeholder">請輸入字根</string>
+    <string name="import_dialog_related_preview">將加入關聯字：「%1$s → %2$s」</string>
 
     <!-- 使用說明對話框 HelpDialog.kt（help_and_tutorial 與設定畫面共用） -->
     <string name="help_and_tutorial">使用說明與教學</string>
@@ -124,19 +152,19 @@
     <string name="help_tab_keyboard">鍵盤教學</string>
     <string name="help_tab_changelog">更新日誌</string>
     <string name="help_get_started">開始使用麥田輸入法</string>
-    <string name="help_feature_left_paging_title">大易實體鍵盤左側翻頁面板</string>
-    <string name="help_feature_left_paging_desc">專為實體外接鍵盤設計，將「▲ (上頁) / ▼ (下頁)」翻頁控制列移至最左側。實現「右手打字、左手翻頁」的完美分工，按鈕隨頁數動態亮起，大幅降低手部移動疲勞與誤觸率。</string>
-    <string name="help_feature_immersive_title">全螢幕沉浸式設定主控台</string>
-    <string name="help_feature_immersive_desc" formatted="false">拋棄傳統 XML 頂部標題贅肉，讓設定畫面完美直通頂部邊緣，結合極簡左側導覽列與磨砂玻璃漸層背景，釋放超過 15% 以上的閱讀空間，展現極致高貴設計感。</string>
-    <string name="help_feature_ai_light_title">AI 智慧選字呼吸指示燈</string>
-    <string name="help_feature_ai_light_desc">大易智慧選字模組升級為「AI 智慧核心」，搭載全新狀態呼吸燈。啟用時會亮起科技綠色，並微亮渲染整張卡片，以動態科技美學呈現系統運算狀態。</string>
-    <string name="help_troubleshoot_title">💡 遇到異常時如何排查？</string>
-    <string name="help_troubleshoot_step1" formatted="false">若輸入法運作異常、字對照表遺失，請重置設定值（平板：左側導覽面板最底部的「重置設定值」；手機：右上角選單的「恢復原廠設定」），恢復原廠設定即可解決 95% 以上問題。</string>
-    <string name="help_troubleshoot_step2">安裝新版對照表後，請確保「啟用大易輸入法」與「啟用注音輸入法」開關處於啟動狀態。</string>
-    <string name="help_physical_title">🎹 實體鍵盤（外接藍牙/磁吸）操作流</string>
-    <string name="help_physical_step1">打字時，右手於實體鍵盤正常輸入字碼與選字數字鍵。</string>
-    <string name="help_physical_step2">需要翻頁時，左手直接點選平板最左側螢幕邊緣的「▲ (前一頁)」與「▼ (後一頁)」進行翻頁，極具效率。</string>
-    <string name="help_physical_step3">系統預設支援實體鍵盤直接送出字詞，亦可於設定內開啟「實體鍵盤優先排序」確保常用字前排顯示。</string>
+    <string name="help_feature_left_paging_title">大易實體鍵盤翻頁按鈕</string>
+    <string name="help_feature_left_paging_desc">專為實體外接鍵盤設計，在候選列右側提供「▲ (上一頁) / ▼ (下一頁)」翻頁按鈕與頁碼顯示，並隨可用頁數自動亮起，方便快速瀏覽候選字。</string>
+    <string name="help_feature_immersive_title">適應式設定介面</string>
+    <string name="help_feature_immersive_desc">依視窗寬度自動切換手機單欄與平板／寬螢幕雙欄版面，支援分割視窗與動態深淺色主題。</string>
+    <string name="help_feature_ai_light_title">大易智慧選字指示燈</string>
+    <string name="help_feature_ai_light_desc">啟用大易智慧選字時，設定卡片會亮起狀態指示燈，依您先前選過的字詞提升最常用候選字的順序，同時保留其餘候選字固定位置。</string>
+    <string name="help_troubleshoot_title">遇到異常時如何排查？</string>
+    <string name="help_troubleshoot_step1">若輸入法無法正常出字或找不到候選字，請確認已在上方匯入對應字庫，並在「輸入法」設定中開啟「啟用大易輸入法」或「啟用注音輸入法」。</string>
+    <string name="help_troubleshoot_step2">若選字順序不如預期，可到大易智慧選字區塊清除學習紀錄，或到「管理自建關聯字」刪除個別詞條。</string>
+    <string name="help_physical_title">實體鍵盤（外接藍牙/磁吸）操作流</string>
+    <string name="help_physical_step1">打字時，右手於實體鍵盤正常輸入字碼與選字鍵（大易為 Space、\' [ ] - \\；注音為數字鍵）。</string>
+    <string name="help_physical_step2">需要翻頁時，可按 PgUp / PgDn 或 ↑↓，也可以直接點選候選列右側的「▲ / ▼」按鈕。</string>
+    <string name="help_physical_step3">系統預設支援實體鍵盤直接送出字詞，亦可於設定內開啟「實體鍵盤選取排序」讓常用字排在前面。</string>
     <string name="help_physical_step4">接上實體鍵盤仍想使用螢幕鍵盤時，可到設定關閉「自動隱藏軟鍵盤」。</string>
     <string name="help_log_20261115_1">大易連續打幾個字的碼再按空白：切分時比較字頻，常選的字不再帶出罕用字（例如天氣不再變成一毩）；每個字和一字一字打時挑同一個字。</string>
     <string name="help_log_20261115_2">大易全是字母的碼串（例如今天 abev）：選過一次中文，下次按空白就上中文；之後點候選列左邊的原碼或按 Enter 送出原碼，就改回原碼排第一。</string>
@@ -195,6 +223,14 @@
     <string name="memo_pin">置頂</string>
     <string name="memo_deleted">備忘錄已刪除</string>
     <string name="memo_delete">刪除</string>
+    <string name="memo_undo">復原</string>
+    <string name="memo_edit">編輯</string>
+    <string name="memo_edit_title">編輯常用備忘錄</string>
+    <string name="memo_updated">備忘錄已更新</string>
+    <string name="memo_discard_title">捨棄未儲存的內容？</string>
+    <string name="memo_discard_message">您輸入的內容尚未儲存，離開後將不會保留。</string>
+    <string name="memo_discard_confirm">捨棄</string>
+    <string name="memo_keep_editing">繼續編輯</string>
     <string name="memo_add_title">新增常用備忘錄</string>
     <string name="memo_input_hint">輸入欲儲存的文字內容…</string>
     <string name="memo_saved">備忘錄已儲存</string>
@@ -207,6 +243,19 @@
     <string name="emoji_search_hint">輸入英文關鍵字…</string>
     <string name="emoji_search_close">關閉搜尋</string>
     <string name="emoji_no_results">沒有符合的表情符號</string>
+    <string name="emoji_search_idle_hint">輸入英文關鍵字，例如 smile、heart、cat</string>
+    <string name="emoji_backspace">退格</string>
+    <string name="emoji_space">空白</string>
+    <string name="emoji_cat_recent">最近使用</string>
+    <string name="emoji_cat_smileys">表情</string>
+    <string name="emoji_cat_people">人物與手勢</string>
+    <string name="emoji_cat_nature">動物與自然</string>
+    <string name="emoji_cat_food">食物與飲料</string>
+    <string name="emoji_cat_travel">旅遊與地點</string>
+    <string name="emoji_cat_activities">活動</string>
+    <string name="emoji_cat_objects">物品</string>
+    <string name="emoji_cat_symbols">符號</string>
+    <string name="emoji_cat_flags">旗幟</string>
 
     <!-- 鍵盤模式標籤：空白鍵左邊的切換鍵（LIMEKeyboardSwitcher）、平板候選列的輸入法名稱（LIMEService） -->
     <string name="im_switch_label_dayi">易</string>

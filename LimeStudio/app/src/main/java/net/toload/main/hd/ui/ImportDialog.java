@@ -104,8 +104,9 @@ public class ImportDialog extends DialogFragment {
             check.put(imlist.get(i).getCode(), imlist.get(i).getDesc());
         }
 
-        // 按鈕由 Compose 畫（ImportDialogContent）：沒載入的輸入法、只有一個字時的關聯字庫不能按
+        // 按鈕由 Compose 畫（ImportDialogContent）：顯示文字預覽與停用原因
         return ImportDialogContent.createView(activity,
+                importtext,
                 check.get(Lime.DB_TABLE_DAYI) != null,
                 check.get(Lime.DB_TABLE_PHONETIC) != null,
                 importtext.length() > 1,
@@ -118,43 +119,53 @@ public class ImportDialog extends DialogFragment {
     public void confirmimportdialog(final String imtype) {
 
         final EditText input = new EditText(activity);
+        int padH = Math.round(24 * activity.getResources().getDisplayMetrics().density);
+        int padV = Math.round(8 * activity.getResources().getDisplayMetrics().density);
+        LinearLayout inputContainer = new LinearLayout(activity);
+        inputContainer.setOrientation(LinearLayout.VERTICAL);
+        inputContainer.setPadding(padH, padV, padH, 0);
 
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(activity);
 
         if (imtype.equalsIgnoreCase(Lime.DB_RELATED)) {
+            String pword = importtext.substring(0, 1);
+            String cword = importtext.substring(1);
             builder.setTitle(activity.getResources().getString(R.string.import_dialog_related_title))
-                    .setMessage(importtext);
+                    .setMessage(activity.getResources().getString(R.string.import_dialog_related_preview, pword, cword));
         } else {
             builder.setTitle(activity.getResources().getString(R.string.import_dialog_title))
                     .setMessage(importtext + getResources().getString(R.string.import_code_hint));
 
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            input.setHint(R.string.import_dialog_code_placeholder);
+            input.setSingleLine(true);
+            inputContainer.addView(input, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.MATCH_PARENT);
-            input.setLayoutParams(lp);
-            builder.setView(input);
+                    LinearLayout.LayoutParams.WRAP_CONTENT));
+            builder.setView(inputContainer);
         }
 
-        builder.setPositiveButton(activity.getResources().getString(R.string.dialog_confirm),
-                (dialog, which) -> {
-                    if (imtype.equals(Lime.DB_RELATED)) {
-                        importToRelatedTable();
-                        dismiss();
-                        importdialog.dismiss();
-                    } else {
-                        if (input.getText() != null && !input.getText().toString().isEmpty()) {
-                            importToImTable(imtype, input.getText().toString());
-                            dismiss();
-                            importdialog.dismiss();
-                        } else {
-                            Toast.makeText(activity, getResources().getString(R.string.import_code_empty),
-                                    Toast.LENGTH_SHORT).show();
-                        }
-                    }
-                })
+        androidx.appcompat.app.AlertDialog dialog = builder
+                .setPositiveButton(activity.getResources().getString(R.string.dialog_confirm), null)
                 .setNegativeButton(activity.getResources().getString(R.string.dialog_cancel),
-                        (dialog, which) -> dialog.dismiss())
-                .show();
+                        (d, which) -> d.dismiss())
+                .create();
+        dialog.setOnShowListener(d -> dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(v -> {
+            if (imtype.equals(Lime.DB_RELATED)) {
+                importToRelatedTable();
+                dialog.dismiss();
+                dismiss();
+            } else {
+                String code = input.getText() == null ? "" : input.getText().toString().trim();
+                if (!code.isEmpty()) {
+                    importToImTable(imtype, code);
+                    dialog.dismiss();
+                    dismiss();
+                } else {
+                    input.setError(getResources().getString(R.string.import_code_empty));
+                }
+            }
+        }));
+        dialog.show();
     }
 
     @Override

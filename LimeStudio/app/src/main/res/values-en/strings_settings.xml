@@ -63,6 +63,8 @@
     <string name="related_manager_truncated">Showing the first 500 entries only. Use search to narrow the results</string>
     <string name="related_manager_close">Close</string>
     <string name="related_manager_cancel">Cancel</string>
+    <string name="related_manager_search_clear">Clear search</string>
+    <string name="related_manager_delete_item">Delete \"%1$s → %2$s\"</string>
     <string name="learn_phrase">Learn new phrases</string>
     <string name="learn_phrase_summary">Learn new phrases from frequently used related phrases</string>
     <string name="learning_switch">Sort by selection</string>
@@ -73,10 +75,10 @@
     <string name="accept_number_index_summary">Allow numbers as input method key codes</string>
     <string name="accept_symbol_index">Symbol key codes</string>
     <string name="accept_symbol_index_summary">Allow symbols as input method key codes</string>
-    <string name="switch_english_mode_1">Quick input mode switch 1</string>
-    <string name="switch_english_mode_summary_1">[SHIFT]+[SPACE] switches input mode (physical keyboard)</string>
-    <string name="switch_english_mode_2">Quick input mode switch 2</string>
-    <string name="switch_english_mode_summary_2">Press [SHIFT] alone to switch input mode (physical keyboard)</string>
+    <string name="switch_english_mode_1">Shift+Space mode switch</string>
+    <string name="switch_english_mode_summary_1">Press [Shift]+[Space] on a physical keyboard to switch Chinese/English mode</string>
+    <string name="switch_english_mode_2">Single Shift mode switch</string>
+    <string name="switch_english_mode_summary_2">Press [Shift] alone on a physical keyboard to switch Chinese/English mode</string>
     <string name="typing_mode_english">Switch input mode / English</string>
     <string name="typing_mode_mixed">Switch input mode / Mixed</string>
     <string name="l3_tab_initial_error">Download failed. Please make sure the device is connected to the internet.</string>
@@ -156,14 +158,22 @@
         <item>Very strong</item>
     </string-array>
     <string-array name="auto_commit_labels">
-        <item>None</item>
-        <item>4</item>
-        <item>5</item>
-        <item>6</item>
-        <item>7</item>
-        <item>8</item>
-        <item>9</item>
+        <item>Off</item>
+        <item>4 codes</item>
+        <item>5 codes</item>
+        <item>6 codes</item>
+        <item>7 codes</item>
+        <item>8 codes</item>
+        <item>9 codes</item>
+        <item>10 codes</item>
+    </string-array>
+    <string-array name="similiar_codes_labels">
+        <item>0 (None)</item>
         <item>10</item>
+        <item>20</item>
+        <item>30</item>
+        <item>40</item>
+        <item>50</item>
     </string-array>
 
     <!-- 設定畫面 SettingsScreen.kt -->
@@ -203,7 +213,7 @@
     <string name="shortcut_candidate_bar">Candidate bar (physical keyboard)</string>
     <string name="shortcut_candidate_bar_desc">Arrow keys to move; PgUp/PgDn or ↑↓ to page; Enter to select</string>
     <string name="settings_group_im_enable">Input method activation</string>
-    <string name="settings_dayi_smart_core">Dayi smart selection core (AI learning model)</string>
+    <string name="settings_dayi_smart_core">Dayi smart selection</string>
     <string name="settings_smart_selection">Enable smart selection</string>
     <string name="settings_smart_selection_summary">Predicts from the previous character and moves at most one candidate to position 1; the other candidates keep their fixed order (safe for muscle memory)</string>
     <string name="settings_auto_compose">Continuous typing (auto commit)</string>
@@ -214,7 +224,8 @@
     <string name="settings_clear_smart_data_confirm_message">Are you sure you want to clear all smart selection learning data for the Dayi input method? This cannot be undone.</string>
     <string name="settings_clear_smart_data_confirm">Clear</string>
     <string name="settings_group_input_behavior">Input behavior &amp; assistance</string>
-    <string name="settings_group_related_homophone">Related phrases &amp; homophone lookup</string>
+    <string name="settings_group_related_homophone">Related phrases &amp; suggestions</string>
     <string name="settings_group_english_suggestion">English word suggestions</string>
-    <string name="settings_group_candidate_learning">Candidates &amp; smart learning</string>
+    <string name="settings_group_candidate_learning">Sorting, backup &amp; learning data</string>
+    <string name="settings_group_code_rules">Key code rules</string>
 </resources>

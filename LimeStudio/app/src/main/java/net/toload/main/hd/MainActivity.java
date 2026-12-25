@@ -227,6 +227,9 @@ public class MainActivity extends AppCompatActivity {
     public void resetImTable(String imtable, boolean backuplearning) {
         try {
             if (backuplearning) {
+                if (datasource == null) {
+                    datasource = new LimeDB(this);
+                }
                 datasource.backupUserRecords(imtable);
             } else {
                 // 不保留學習紀錄:user.db 裡這個輸入法學過的字碼也一起清掉

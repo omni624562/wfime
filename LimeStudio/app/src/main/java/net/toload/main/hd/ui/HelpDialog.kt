@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -25,8 +26,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.DialogFragment
@@ -76,8 +79,9 @@ fun HelpDialogContent(onDismiss: () -> Unit) {
     Surface(
         modifier = Modifier
             .fillMaxSize()
+            .systemBarsPadding()
             .padding(16.dp),
-        color = MaterialTheme.colorScheme.background.copy(alpha = 0.95f),
+        color = MaterialTheme.colorScheme.background.copy(alpha = 0.96f),
         shape = RoundedCornerShape(28.dp),
         border = androidx.compose.foundation.BorderStroke(
             width = 1.dp,
@@ -128,19 +132,24 @@ fun HelpDialogContent(onDismiss: () -> Unit) {
                 
                 IconButton(
                     onClick = onDismiss,
-                    modifier = Modifier
-                        .background(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                            shape = CircleShape
-                        )
-                        .size(32.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = "Close",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.dialog_close),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 
@@ -164,8 +173,12 @@ fun HelpDialogContent(onDismiss: () -> Unit) {
                             .background(
                                 if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
                             )
-                            .clickable { selectedTab = index }
-                            .padding(vertical = 10.dp),
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.Tab,
+                                onClick = { selectedTab = index }
+                            )
+                            .padding(vertical = 10.dp, horizontal = 4.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(
@@ -178,12 +191,14 @@ fun HelpDialogContent(onDismiss: () -> Unit) {
                                 tint = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = title,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -239,7 +254,7 @@ fun TabFlagshipFeatures() {
                 title = stringResource(R.string.help_feature_left_paging_title),
                 description = stringResource(R.string.help_feature_left_paging_desc),
                 icon = Icons.Default.Keyboard,
-                accentColor = Color(0xFF00E676)
+                accentColor = MaterialTheme.colorScheme.primary
             )
         }
         item {
@@ -247,7 +262,7 @@ fun TabFlagshipFeatures() {
                 title = stringResource(R.string.help_feature_immersive_title),
                 description = stringResource(R.string.help_feature_immersive_desc),
                 icon = Icons.Default.Fullscreen,
-                accentColor = Color(0xFF3A86FF)
+                accentColor = MaterialTheme.colorScheme.secondary
             )
         }
         item {
@@ -255,7 +270,7 @@ fun TabFlagshipFeatures() {
                 title = stringResource(R.string.help_feature_ai_light_title),
                 description = stringResource(R.string.help_feature_ai_light_desc),
                 icon = Icons.Default.AutoAwesome,
-                accentColor = Color(0xFF8338EC)
+                accentColor = MaterialTheme.colorScheme.tertiary
             )
         }
     }
@@ -406,7 +421,8 @@ fun TabUpdateLog() {
                 stringResource(R.string.help_log_20261115_1),
                 stringResource(R.string.help_log_20261115_2),
                 stringResource(R.string.help_log_20261115_3)
-            )
+            ),
+            isFlagship = true
         ),
         UpdateLogItem(
             version = "v1.5.0",
@@ -450,8 +466,7 @@ fun TabUpdateLog() {
                 stringResource(R.string.help_log_20260601_2),
                 stringResource(R.string.help_log_20260601_3),
                 stringResource(R.string.help_log_20260601_4)
-            ),
-            isFlagship = true
+            )
         ),
         UpdateLogItem(
             version = "v1.3.1",

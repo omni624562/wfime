@@ -167,7 +167,10 @@ fun RelatedWordManagerDialog(
                         trailingIcon = {
                             if (state.query.isNotEmpty()) {
                                 IconButton(onClick = { viewModel.setRelatedSearchQuery("") }) {
-                                    Icon(Icons.Default.Clear, contentDescription = null)
+                                    Icon(
+                                        Icons.Default.Clear,
+                                        contentDescription = stringResource(R.string.related_manager_search_clear)
+                                    )
                                 }
                             }
                         },
@@ -262,7 +265,11 @@ fun RelatedWordManagerDialog(
                                             }) {
                                                 Icon(
                                                     imageVector = Icons.Default.Delete,
-                                                    contentDescription = null,
+                                                    contentDescription = stringResource(
+                                                        R.string.related_manager_delete_item,
+                                                        item.pword,
+                                                        item.cword
+                                                    ),
                                                     tint = MaterialTheme.colorScheme.error
                                                 )
                                             }

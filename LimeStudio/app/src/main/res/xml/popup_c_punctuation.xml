@@ -57,8 +57,9 @@
         <Key limehd:keyLabel="、" />
         <Key limehd:keyLabel="，" />
         <Key
+            limehd:codes="12288"
             limehd:keyEdgeFlags="right"
-            limehd:keyLabel="　" />
+            limehd:keyLabel="␣" />
     </Row>
 
 </Keyboard>

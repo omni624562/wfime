@@ -5,6 +5,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -20,6 +21,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,18 +64,18 @@ fun EmojiPicker(
     var searchMode by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
-    // Categories (using Material Icons to match Gboard style)
-    val categories: List<ImageVector> = listOf(
-        Icons.Filled.Schedule,            // Recent
-        Icons.Filled.Mood,                // Smileys
-        Icons.Filled.EmojiPeople,         // People
-        Icons.Filled.EmojiNature,         // Animals & Nature (Bee + Flower)
-        Icons.Filled.EmojiFoodBeverage,   // Food (Cup)
-        Icons.Filled.EmojiTransportation, // Travel (Building + Car)
-        Icons.Filled.EmojiEvents,         // Activities (Trophy)
-        Icons.Filled.EmojiObjects,        // Objects (Lightbulb)
-        Icons.Filled.EmojiSymbols,        // Symbols (Music + Percent)
-        Icons.Filled.EmojiFlags           // Flags
+    // Categories (using Material Icons + localized a11y descriptions)
+    val categories: List<Pair<ImageVector, Int>> = listOf(
+        Icons.Filled.Schedule to R.string.emoji_cat_recent,
+        Icons.Filled.Mood to R.string.emoji_cat_smileys,
+        Icons.Filled.EmojiPeople to R.string.emoji_cat_people,
+        Icons.Filled.EmojiNature to R.string.emoji_cat_nature,
+        Icons.Filled.EmojiFoodBeverage to R.string.emoji_cat_food,
+        Icons.Filled.EmojiTransportation to R.string.emoji_cat_travel,
+        Icons.Filled.EmojiEvents to R.string.emoji_cat_activities,
+        Icons.Filled.EmojiObjects to R.string.emoji_cat_objects,
+        Icons.Filled.EmojiSymbols to R.string.emoji_cat_symbols,
+        Icons.Filled.EmojiFlags to R.string.emoji_cat_flags
     )
 
     // 配色依系統深淺色切換（見 KeyboardPanelColors）
@@ -107,26 +111,28 @@ fun EmojiPicker(
             // Apply bottom padding to the whole column so the bottom bar sits ABOVE the system nav bar
             .padding(bottom = bottomPaddingDp.dp) 
     ) {
-        // Top Bar: Category Icons
+        // Top Bar: Category Icons（水平捲動，避免 11 顆圖示在窄螢幕擠到小於觸控門檻）
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(44.dp) 
-                .background(backgroundColor) // Solid background
+                .height(44.dp)
+                .background(backgroundColor)
+                .horizontalScroll(androidx.compose.foundation.rememberScrollState())
                 .padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             // 搜尋(英文關鍵字)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
                 modifier = Modifier
-                    .clickable {
+                    .widthIn(min = 42.dp)
+                    .fillMaxHeight()
+                    .clickable(role = Role.Tab) {
                         searchMode = true
                         searchQuery = ""
                     }
-                    .padding(horizontal = 2.dp)
-                    .weight(1f)
+                    .padding(horizontal = 4.dp)
             ) {
                 Icon(
                     imageVector = Icons.Filled.Search,
@@ -146,23 +152,25 @@ fun EmojiPicker(
                         )
                 )
             }
-            categories.forEachIndexed { index, icon: ImageVector ->
+            categories.forEachIndexed { index, (icon, descRes) ->
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                     modifier = Modifier
-                        .clickable {
+                        .widthIn(min = 42.dp)
+                        .fillMaxHeight()
+                        .clickable(role = Role.Tab) {
                             searchMode = false
                             selectedCategoryIndex = index
                             coroutineScope.launch {
                                 pagerState.animateScrollToPage(index)
                             }
                         }
-                        .padding(horizontal = 2.dp)
-                        .weight(1f) // Distribute space evenly
+                        .padding(horizontal = 4.dp)
                 ) {
                     Icon(
                         imageVector = icon,
-                        contentDescription = null,
+                        contentDescription = stringResource(descRes),
                         tint = if (!searchMode && selectedCategoryIndex == index) iconColor else secondaryTextColor,
                         modifier = Modifier
                             .size(24.dp)
@@ -263,13 +271,13 @@ fun EmojiPicker(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // ABC - Back to keyboard
+                    // Back to keyboard
                     TextButton(
                         onClick = onBackClick,
-                        modifier = Modifier.height(32.dp)
+                        modifier = Modifier.heightIn(min = 36.dp)
                     ) {
                         Text(
-                            text = "ABC",
+                            text = stringResource(R.string.panel_back_to_keyboard),
                             color = secondaryTextColor,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium
@@ -277,6 +285,7 @@ fun EmojiPicker(
                     }
 
                     // Backspace ⌫(搜尋模式時改刪搜尋字,不動目標欄位)
+                    val backspaceDesc = stringResource(R.string.emoji_backspace)
                     IconButton(
                         onClick = {
                             if (searchMode) {
@@ -285,7 +294,9 @@ fun EmojiPicker(
                                 onBackspaceClick()
                             }
                         },
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier
+                            .size(40.dp)
+                            .semantics { contentDescription = backspaceDesc }
                     ) {
                         Text(
                             text = "⌫",
@@ -445,8 +456,15 @@ fun EmojiSearchPane(
         }
 
         // 結果格
-        Box(modifier = Modifier.weight(1f)) {
-            if (query.isNotEmpty() && results.isEmpty()) {
+        Box(modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+            if (query.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.emoji_search_idle_hint),
+                    color = panelColors.secondary,
+                    fontSize = 13.sp,
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp)
+                )
+            } else if (results.isEmpty()) {
                 Text(
                     text = stringResource(R.string.emoji_no_results),
                     color = panelColors.secondary,
@@ -475,7 +493,7 @@ fun EmojiSearchPane(
             }
         }
 
-        // 迷你 QWERTY(英文);接實體鍵盤時不顯示
+        // 迷你 QWERTY(英文);接實體鍵盤時不顯示，補上空白鍵支援雙詞關鍵字搜尋
         if (!hasHardKeyboard) {
             MiniQwerty(
                 onKey = { c -> onQueryChange(query + c) }
@@ -544,6 +562,29 @@ private fun MiniQwerty(
                     }
                 }
                 if (sidePad > 0f) Spacer(modifier = Modifier.weight(sidePad))
+            }
+        }
+        // 空白鍵：讓使用者能輸入雙詞英文關鍵字（例如 "red heart"）
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(34.dp)
+                .padding(horizontal = 48.dp, vertical = 2.dp),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(panelColors.keyBackground)
+                    .clickable(role = Role.Button) { onKey(' ') },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.emoji_space),
+                    color = panelColors.secondary,
+                    fontSize = 13.sp
+                )
             }
         }
     }

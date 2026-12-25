@@ -37,6 +37,7 @@ import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import net.toload.main.hd.R
+import net.toload.main.hd.ui.compose.theme.LimeTheme
 
 /**
  * Helper class for displaying Material3 LoadingDialog from Java code.
@@ -115,10 +116,12 @@ class LoadingDialogHelper(private val context: Context) {
                 viewModelStoreOwner?.let { setViewTreeViewModelStoreOwner(it) }
 
                 setContent {
-                    LoadingDialog(
-                        message = messageState.value,
-                        progress = progressState.value
-                    )
+                    LimeTheme {
+                        LoadingDialog(
+                            message = messageState.value,
+                            progress = progressState.value
+                        )
+                    }
                 }
             }
 

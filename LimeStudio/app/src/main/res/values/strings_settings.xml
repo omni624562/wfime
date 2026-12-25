@@ -46,9 +46,9 @@
 
     <string name="keyboard_list">切換輸入法</string>
 
-    <string name="enable_emoji">開啟 EMOJI 顯示</string>
-    <string name="enable_emoji_summary">依字根或中文組字顯示圖示, 由於字型支援的差異所以部份圖示可能無法正確顯示</string>
-    <string name="enable_emoji_position">設定 EMOJI 候選列顯示位置</string>
+    <string name="enable_emoji">顯示表情符號</string>
+    <string name="enable_emoji_summary">依字根或中文組字顯示表情符號；部分圖示可能因系統字型差異而無法顯示</string>
+    <string name="enable_emoji_position">表情符號在候選列的位置</string>
     <string name="enable_emoji_position_dialog_title">設定顯示位置</string>
     <string name="persistent_language_mode">記憶中英模式</string>
     <string name="persistent_language_mode_summary">下次切換前保持中英模式</string>
@@ -111,21 +111,23 @@
     <string name="related_manager_truncated">僅顯示前 500 筆,請用搜尋縮小範圍</string>
     <string name="related_manager_close">關閉</string>
     <string name="related_manager_cancel">取消</string>
+    <string name="related_manager_search_clear">清除搜尋</string>
+    <string name="related_manager_delete_item">刪除「%1$s → %2$s」</string>
     <string name="learn_phrase">自動學習新詞</string>
     <string name="learn_phrase_summary">從常用關聯字學習新詞</string>
 
     <string name="learning_switch">啟動選取排序</string>
     <string name="learning_switch_summary">依選取次數排序選字清單</string>
     <string name="physical_keyboard_sort">啟動實體鍵盤選取排序</string>
-    <string name="physical_keyboard_sort_summary">使用實體鍵鍵時依選取次數排序選字清單</string>
+    <string name="physical_keyboard_sort_summary">使用實體鍵盤時依選取次數排序選字清單</string>
     <string name="accept_number_index">啟動數字對應</string>
     <string name="accept_number_index_summary">允許使用數字為輸入法字根</string>
     <string name="accept_symbol_index">啟動符號對應</string>
     <string name="accept_symbol_index_summary">允許使用符號為輸入法字根</string>
-    <string name="switch_english_mode_1">快速切換輸入模式1</string>
-    <string name="switch_english_mode_summary_1">[SHIFT]+[SPACE] 鍵切換輸入模式 (實體鍵盤)</string>
-    <string name="switch_english_mode_2">快速切換輸入模式2</string>
-    <string name="switch_english_mode_summary_2"> 單按 [SHIFT] 鍵切換輸入模式 (實體鍵盤)</string>
+    <string name="switch_english_mode_1">Shift＋Space 切換中英</string>
+    <string name="switch_english_mode_summary_1">在實體鍵盤按 [Shift]＋[Space] 切換中英模式</string>
+    <string name="switch_english_mode_2">單按 Shift 切換中英</string>
+    <string name="switch_english_mode_summary_2">在實體鍵盤單按 [Shift] 鍵切換中英模式</string>
 
 
     <!-- Changjei Keyboard, Standard Keyboard-->
@@ -175,7 +177,7 @@
         <item>第 7 候選字後顯示</item>
         <item>第 8 候選字後顯示</item>
         <item>第 9 候選字後顯示</item>
-        <item>第 10候選字後顯示</item>
+        <item>第 10 候選字後顯示</item>
     </string-array>
 
     <string-array name="emoji_display_position">
@@ -225,6 +227,14 @@
         <item>40</item>
         <item>50</item>
     </string-array>
+    <string-array name="similiar_codes_labels">
+        <item>0 筆（不顯示）</item>
+        <item>10 筆</item>
+        <item>20 筆</item>
+        <item>30 筆</item>
+        <item>40 筆</item>
+        <item>50 筆</item>
+    </string-array>
 
     <!-- Table Selection list -->
 
@@ -257,7 +267,7 @@
 
 
     <string name="hide_software_keyboard_typing_with_physical">自動隱藏軟鍵盤</string>
-    <string name="hide_software_keyboard_typing_with_physical_summary">以實體鍵盤打字時隱藏軟鍵盤，S-PEN使用者請勿勾選</string>
+    <string name="hide_software_keyboard_typing_with_physical_summary">以實體鍵盤打字時隱藏螢幕鍵盤（S-Pen 使用者請勿開啟）</string>
 
     <string name="split_keyboard">分離鍵盤</string>
 
@@ -310,16 +320,16 @@
 
     <!-- 自動上字設定 -->
     <string name="auto_commit">電話鍵盤自動上字</string>
-    <string name="auto_commit_summary">當輸入字根符合設定數則自動送出組字</string>
+    <string name="auto_commit_summary">當輸入字根達到設定碼數時自動送出組字</string>
     <string-array name="auto_commit_labels">
-        <item>無</item>
-        <item>4</item>
-        <item>5</item>
-        <item>6</item>
-        <item>7</item>
-        <item>8</item>
-        <item>9</item>
-        <item>10</item>
+        <item>關閉</item>
+        <item>4 碼</item>
+        <item>5 碼</item>
+        <item>6 碼</item>
+        <item>7 碼</item>
+        <item>8 碼</item>
+        <item>9 碼</item>
+        <item>10 碼</item>
     </string-array>
     <string-array name="auto_commit_values">
         <item>0</item>
@@ -390,31 +400,31 @@
     <string name="settings_group_keyboard_layout">鍵盤配置與尺寸調整</string>
     <string name="settings_group_key_feedback">按鍵回饋與實體鍵盤互動</string>
     <string name="settings_group_shortcut_behavior">快捷鍵與英數輸入行為</string>
-    <string name="settings_group_shortcuts">快捷鍵速查 | Shortcuts</string>
+    <string name="settings_group_shortcuts">快捷鍵速查</string>
     <string name="shortcut_globe_key">🌐 地球鍵</string>
-    <string name="shortcut_globe_key_desc">循環切換 英文 → 大易 → 注音;長按開啟系統輸入法選單</string>
+    <string name="shortcut_globe_key_desc">循環切換 英文 → 大易 → 注音；長按開啟系統輸入法選單</string>
     <string name="shortcut_double_shift">雙擊 Shift</string>
-    <string name="shortcut_double_shift_desc">鎖定大寫(再按一次解除)</string>
-    <string name="shortcut_dayi_quick_select">大易快速選字(實體鍵盤)</string>
-    <string name="shortcut_dayi_quick_select_desc">Space 選第 1 個候選;\' [ ] - \\ 選第 2~6 個;Ctrl+1~9 選第 1~9 個</string>
-    <string name="shortcut_dayi_punctuation">大易全形標點(實體鍵盤)</string>
+    <string name="shortcut_double_shift_desc">鎖定大寫（再按一次解除）</string>
+    <string name="shortcut_dayi_quick_select">大易快速選字（實體鍵盤）</string>
+    <string name="shortcut_dayi_quick_select_desc">Space 選第 1 個候選；\' [ ] - \\ 選第 2~6 個；Ctrl+1~9 選第 1~9 個</string>
+    <string name="shortcut_dayi_punctuation">大易全形標點（實體鍵盤）</string>
     <string name="shortcut_dayi_punctuation_desc">Shift+, . / ; 1 輸出 ，。？：！；先按 = 再按 , . \' ; 輸出 ，。、；（= 後按 Shift+; 輸出 ：）</string>
-    <string name="shortcut_symbol_list">全形符號(實體鍵盤)</string>
+    <string name="shortcut_symbol_list">全形符號（實體鍵盤）</string>
     <string name="shortcut_symbol_list_desc">沒在組字時：Ctrl+/ 在候選列列出全形符號（含 「」『』【】（）），用選字鍵選；Ctrl+標點直接輸出全形（例如 Ctrl+, 輸出 ，）</string>
-    <string name="shortcut_long_press_period">長按「.」鍵(螢幕鍵盤)</string>
-    <string name="shortcut_long_press_period_desc">開出全形標點小鍵盤：【〈『「？：．。＠ 】〉』」！；、，</string>
-    <string name="shortcut_switch_language">中英切換(實體鍵盤)</string>
-    <string name="shortcut_switch_language_desc">Ctrl+Space；開啟「快速切換輸入模式1」時 Shift+Space 也可</string>
-    <string name="shortcut_cycle_im">切換大易／注音(實體鍵盤)</string>
+    <string name="shortcut_long_press_period">長按「.」鍵（螢幕鍵盤）</string>
+    <string name="shortcut_long_press_period_desc">開出全形標點小鍵盤：【〈『「？：．。＠ 】〉』」！；、，與全形空白（␣）</string>
+    <string name="shortcut_switch_language">中英切換（實體鍵盤）</string>
+    <string name="shortcut_switch_language_desc">Ctrl+Space；開啟「Shift＋Space 切換中英」時 Shift+Space 也可</string>
+    <string name="shortcut_cycle_im">切換大易／注音（實體鍵盤）</string>
     <string name="shortcut_cycle_im_desc">Ctrl+`（數字 1 左邊的鍵）輪流切換已啟用的輸入法</string>
-    <string name="shortcut_emoji">表情符號(實體鍵盤)</string>
+    <string name="shortcut_emoji">表情符號（實體鍵盤）</string>
     <string name="shortcut_emoji_desc">Win（Cmd）+. 開啟或關閉表情符號面板</string>
-    <string name="shortcut_candidate_bar">候選列(實體鍵盤)</string>
-    <string name="shortcut_candidate_bar_desc">方向鍵移動;PgUp/PgDn 或 ↑↓ 翻頁;Enter 選取</string>
+    <string name="shortcut_candidate_bar">候選列（實體鍵盤）</string>
+    <string name="shortcut_candidate_bar_desc">方向鍵移動；PgUp/PgDn 或 ↑↓ 翻頁；Enter 選取</string>
     <string name="settings_group_im_enable">輸入法啟用管理</string>
-    <string name="settings_dayi_smart_core">大易智慧選字核心 (AI 學習模型)</string>
+    <string name="settings_dayi_smart_core">大易智慧選字</string>
     <string name="settings_smart_selection">啟用智慧選字</string>
-    <string name="settings_smart_selection_summary">依前一個字預測,最多把一個候選提到第 1 位;其餘候選維持固定順序(肌肉記憶安全)</string>
+    <string name="settings_smart_selection_summary">依前一個字預測，最多把一個候選提到第 1 位；其餘候選維持固定順序（肌肉記憶安全）</string>
     <string name="settings_auto_compose">連打模式（自動上字）</string>
     <string name="settings_auto_compose_summary">打到無法接續的字根時自動送出首選字。注意：開啟後無法直接輸入英文單字</string>
     <string name="settings_clear_smart_data">清除智慧選字資料</string>
@@ -423,7 +433,8 @@
     <string name="settings_clear_smart_data_confirm_message">您確定要清除大易輸入法的所有智慧選字學習習慣嗎？此動作無法復原。</string>
     <string name="settings_clear_smart_data_confirm">確定清除</string>
     <string name="settings_group_input_behavior">輸入行為與輔助設定</string>
-    <string name="settings_group_related_homophone">聯想與同音字輔助對照</string>
+    <string name="settings_group_related_homophone">關聯字與聯想詞設定</string>
     <string name="settings_group_english_suggestion">英文輸入聯想助手</string>
-    <string name="settings_group_candidate_learning">候選字行為與智慧學習</string>
+    <string name="settings_group_candidate_learning">候選字排序、備份與學習資料</string>
+    <string name="settings_group_code_rules">字根對應規則</string>
 </resources>

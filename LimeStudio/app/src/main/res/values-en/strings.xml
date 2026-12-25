@@ -4,6 +4,7 @@
     <string name="foreground_service_notification_text">Input method service is running</string>
     <string name="dialog_confirm">OK</string>
     <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_close">Close</string>
     <string name="action_help">Help</string>
     <string name="action_more_options">More options</string>
     <string name="setup_im_import_complete">Database import completed</string>
@@ -38,24 +39,51 @@
     <string name="clipboard_empty">Clipboard is empty</string>
     <string name="db_query_error">Dictionary query failed, please reload the IM tables in Settings</string>
 
+    <!-- Candidate bar and toolbar accessibility labels -->
+    <string name="toolbar_memo">Saved memos</string>
+    <string name="toolbar_emoji">Emoji</string>
+    <string name="toolbar_paste">Paste from clipboard</string>
+    <string name="toolbar_voice_input">Voice input</string>
+    <string name="toolbar_settings">Open settings</string>
+    <string name="candidate_clear">Clear composing</string>
+    <string name="candidate_prev_page">Previous page</string>
+    <string name="candidate_next_page">Next page</string>
+    <string name="panel_back_to_keyboard">Back to keyboard</string>
+
+    <!-- First-run setup guide -->
+    <string name="setup_status_title">Before you start</string>
+    <string name="setup_status_enable_step">Step 1: Enable 麥田輸入法 in system settings</string>
+    <string name="setup_status_enable_button">Enable</string>
+    <string name="setup_status_select_step">Step 2: Switch your current keyboard to 麥田輸入法</string>
+    <string name="setup_status_select_button">Select</string>
+    <string name="setup_status_ready">Setup complete. 麥田輸入法 is ready to use</string>
+    <string name="setup_im_recommended">Recommended</string>
+    <string name="setup_im_supported_formats">Import failed. Supported formats: .cin, .lime, .txt, or a .limedb file whose name starts with %1$s.</string>
+    <string name="setup_im_process_lost">This screen was reloaded. Please pick the file again.</string>
+    <string name="import_dialog_disabled_im">Not imported</string>
+    <string name="import_dialog_disabled_related">Needs 2+ chars</string>
+    <string name="import_dialog_preview">Text to import: %1$s</string>
+    <string name="import_dialog_code_placeholder">Enter key code</string>
+    <string name="import_dialog_related_preview">Will add related phrase: \"%1$s → %2$s\"</string>
+
     <!-- 使用說明對話框 HelpDialog.kt（help_and_tutorial 與設定畫面共用） -->
     <string name="help_and_tutorial">Help &amp; tutorial</string>
     <string name="help_tab_features">Highlights</string>
     <string name="help_tab_keyboard">Keyboard</string>
     <string name="help_tab_changelog">Changelog</string>
     <string name="help_get_started">Start using 麥田輸入法</string>
-    <string name="help_feature_left_paging_title">Dayi left-side paging panel for physical keyboards</string>
-    <string name="help_feature_left_paging_desc">Designed for external physical keyboards: the \"▲ (page up) / ▼ (page down)\" paging controls are moved to the far left, so you can type with your right hand and page with your left. The buttons light up according to the available pages, greatly reducing hand movement fatigue and mistaps.</string>
-    <string name="help_feature_immersive_title">Full-screen immersive settings console</string>
-    <string name="help_feature_immersive_desc" formatted="false">Drops the traditional XML title bar so the settings screen extends to the top edge, combined with a minimal left navigation bar and a frosted-glass gradient background, freeing up more than 15% of reading space for a refined look.</string>
-    <string name="help_feature_ai_light_title">AI smart selection breathing indicator</string>
-    <string name="help_feature_ai_light_desc">The Dayi smart selection module is upgraded to an \"AI smart core\" with a new breathing status light. When enabled it glows green and softly lights the whole card to show the engine state.</string>
-    <string name="help_troubleshoot_title">💡 Troubleshooting</string>
-    <string name="help_troubleshoot_step1" formatted="false">If the input method misbehaves or mapping tables are missing, reset the settings (on tablets, tap \"Reset settings\" at the bottom of the left navigation panel; on phones, use \"Reset to defaults\" in the top-right menu). This solves more than 95% of problems.</string>
-    <string name="help_troubleshoot_step2">After installing new mapping tables, make sure the \"Enable Dayi\" and \"Enable Chuyin\" switches are on.</string>
-    <string name="help_physical_title">🎹 Physical keyboard (Bluetooth / magnetic) workflow</string>
-    <string name="help_physical_step1">While typing, use your right hand on the physical keyboard to enter key codes and candidate number keys.</string>
-    <string name="help_physical_step2">To page, tap \"▲ (previous page)\" and \"▼ (next page)\" at the far left edge of the tablet screen with your left hand.</string>
+    <string name="help_feature_left_paging_title">Dayi paging buttons for physical keyboards</string>
+    <string name="help_feature_left_paging_desc">Designed for external physical keyboards: the \"▲ (previous page) / ▼ (next page)\" buttons and page indicator sit on the right side of the candidate bar and light up based on available pages.</string>
+    <string name="help_feature_immersive_title">Adaptive settings layout</string>
+    <string name="help_feature_immersive_desc">Automatically switches between a single-column phone layout and a two-pane tablet/wide-window layout, supporting split screen and dynamic light/dark themes.</string>
+    <string name="help_feature_ai_light_title">Dayi smart selection indicator</string>
+    <string name="help_feature_ai_light_desc">When Dayi smart selection is on, the settings card lights up its status dot. It promotes the most likely candidate based on your previous picks while keeping all other candidates in fixed order.</string>
+    <string name="help_troubleshoot_title">Troubleshooting</string>
+    <string name="help_troubleshoot_step1">If no candidates appear, make sure you have imported the mapping table above and turned on \"Enable Dayi\" or \"Enable Chuyin\" under Input method settings.</string>
+    <string name="help_troubleshoot_step2">If candidate order feels off, clear smart selection data in the Dayi card or remove individual entries in \"Manage user related phrases\".</string>
+    <string name="help_physical_title">Physical keyboard (Bluetooth / magnetic) workflow</string>
+    <string name="help_physical_step1">Type key codes and selection keys on your physical keyboard (Dayi: Space, \' [ ] - \\; Chuyin: number keys).</string>
+    <string name="help_physical_step2">To page, press PgUp / PgDn or ↑↓, or tap the \"▲ / ▼\" buttons on the right side of the candidate bar.</string>
     <string name="help_physical_step3">Physical keyboards can commit words directly by default. You can also turn on \"Sort by selection on physical keyboard\" in Settings to keep frequently used words at the front.</string>
     <string name="help_physical_step4">If you still want the on-screen keyboard while a physical keyboard is connected, turn off \"Auto-hide on-screen keyboard\" in Settings.</string>
     <string name="help_log_20261115_1">Dayi codes for several characters followed by Space: splits now weigh how common each character is, so a frequently picked character no longer brings in a rare one (天氣 no longer becomes 一毩); each character is chosen the same way as when typing one at a time.</string>
@@ -115,6 +143,14 @@
     <string name="memo_pin">Pin</string>
     <string name="memo_deleted">Memo deleted</string>
     <string name="memo_delete">Delete</string>
+    <string name="memo_undo">Undo</string>
+    <string name="memo_edit">Edit</string>
+    <string name="memo_edit_title">Edit memo</string>
+    <string name="memo_updated">Memo updated</string>
+    <string name="memo_discard_title">Discard unsaved changes?</string>
+    <string name="memo_discard_message">Your text has not been saved and will be lost if you close this dialog.</string>
+    <string name="memo_discard_confirm">Discard</string>
+    <string name="memo_keep_editing">Keep editing</string>
     <string name="memo_add_title">Add memo</string>
     <string name="memo_input_hint">Enter the text to save…</string>
     <string name="memo_saved">Memo saved</string>
@@ -127,6 +163,19 @@
     <string name="emoji_search_hint">Type English keywords…</string>
     <string name="emoji_search_close">Close search</string>
     <string name="emoji_no_results">No matching emoji</string>
+    <string name="emoji_search_idle_hint">Type English keywords, e.g. smile, heart, cat</string>
+    <string name="emoji_backspace">Backspace</string>
+    <string name="emoji_space">Space</string>
+    <string name="emoji_cat_recent">Recent</string>
+    <string name="emoji_cat_smileys">Smileys</string>
+    <string name="emoji_cat_people">People &amp; gestures</string>
+    <string name="emoji_cat_nature">Animals &amp; nature</string>
+    <string name="emoji_cat_food">Food &amp; drink</string>
+    <string name="emoji_cat_travel">Travel &amp; places</string>
+    <string name="emoji_cat_activities">Activities</string>
+    <string name="emoji_cat_objects">Objects</string>
+    <string name="emoji_cat_symbols">Symbols</string>
+    <string name="emoji_cat_flags">Flags</string>
 
     <!-- 鍵盤模式標籤：空白鍵左邊的切換鍵（LIMEKeyboardSwitcher）、平板候選列的輸入法名稱（LIMEService） -->
     <string name="im_switch_label_dayi">Dayi</string>

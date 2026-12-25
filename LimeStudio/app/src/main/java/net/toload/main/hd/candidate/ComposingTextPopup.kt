@@ -142,9 +142,7 @@ class ComposingTextPopup(private val context: Context) {
             val popupWidth = textView?.measuredWidth ?: 0
             val popupHeight = textView?.measuredHeight ?: 0
             
-            // Retrieve candidate_view_right_margin dimension
-            val rightMarginDimId = context.resources.getIdentifier("candidate_view_right_margin", "dimen", context.packageName)
-            val rightMarginPx = if (rightMarginDimId != 0) context.resources.getDimensionPixelSize(rightMarginDimId) else 0
+            val rightMarginPx = context.resources.getDimensionPixelSize(R.dimen.candidate_view_right_margin)
             
             // Calculate position: above the anchor top, aligned to the right side before the abbreviation label
             val x = location[0] + anchor.width - rightMarginPx - popupWidth - dpToPx(xOffsetDp)

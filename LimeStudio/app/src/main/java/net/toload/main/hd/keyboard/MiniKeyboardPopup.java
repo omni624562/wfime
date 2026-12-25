@@ -49,9 +49,8 @@ final class MiniKeyboardPopup {
     private int[] mWindowOffset;
     private final float mMiniKeyboardSlideAllowance;
     private int mMiniKeyboardTrackerId;
-    private int mPopupPreviewDisplayedY;
 
-    private final boolean isLargeScreen = true; // large || xlarge; //Force turn off fling selection now.
+    // 多鍵小鍵盤採點選模式（抬手保持開啟，避免長按抬手誤觸標點）；僅單鍵小鍵盤支援滑動選取
 
     MiniKeyboardPopup(Context context, Host host, int popupLayout) {
         mContext = context;
@@ -163,8 +162,8 @@ final class MiniKeyboardPopup {
                     mHost.getKeyboard().getKeySizeScale(), 0, 0, // Jeremy '12,5,21 never show arrow
                     mHost.getKeyboard().getDisplayWidth());      // keys in popup keyboard
         }
-        // mini keyboard in fling mode override with fling correction. Jeremy '12,5,27
-        if (!isLargeScreen || keyboard.getKeys().size() == 1)
+        // 單鍵小鍵盤才啟用滑動偏移修正
+        if (keyboard.getKeys().size() == 1)
             miniKeyboard.verticalCorrection = host.getResources()
                     .getDimension(R.dimen.mini_keyboard_fling_vertical_correction);
         miniKeyboard.setKeyboard(keyboard);
@@ -210,10 +209,11 @@ final class MiniKeyboardPopup {
             mMiniKeyboardCache.put(popupKey, container);
         }
         mMiniKeyboard = (ComposeKeyboardView) container.findViewById(R.id.LIMEPopupKeyboard);
+        // 每次開啟重新取得視窗位置，避免旋轉、分割視窗或鍵盤縮放後位置過期
         if (mWindowOffset == null) {
             mWindowOffset = new int[2];
-            host.getLocationInWindow(mWindowOffset);
         }
+        host.getLocationInWindow(mWindowOffset);
 
         // Get width of a key in the mini popup keyboard = "miniKeyWidth".
         // On the other hand, "popupKey.width" is width of the pressed key on the main
@@ -245,27 +245,27 @@ final class MiniKeyboardPopup {
         popupY -= container.getMeasuredHeight();
         popupY += container.getPaddingBottom();
         final int x = popupX;
-        final int y = mHost.isPreviewEnabled() && isOneRowKeys(miniKeys) ? mPopupPreviewDisplayedY : popupY;
+        final int y = popupY;
 
         int adjustedX = x;
         if (x < 0) {
             adjustedX = 0;
         } else if (x > (host.getMeasuredWidth() - container.getMeasuredWidth())) {
-            adjustedX = host.getMeasuredWidth() - container.getMeasuredWidth();
+            adjustedX = Math.max(0, host.getMeasuredWidth() - container.getMeasuredWidth());
         }
+        final int adjustedY = Math.max(0, y);
         mMiniKeyboardOriginX = adjustedX + container.getPaddingLeft() - mWindowOffset[0];
-        mMiniKeyboardOriginY = y + container.getPaddingTop() - mWindowOffset[1];
+        mMiniKeyboardOriginY = adjustedY + container.getPaddingTop() - mWindowOffset[1];
         mMiniKeyboard.setShifted(mHost.isShifted());
         mMiniKeyboardPopup.setContentView(container);
         mMiniKeyboardPopup.setWidth(container.getMeasuredWidth());
         mMiniKeyboardPopup.setHeight(container.getMeasuredHeight());
-        mMiniKeyboardPopup.showAtLocation(host, Gravity.NO_GRAVITY, x, y);
+        mMiniKeyboardPopup.showAtLocation(host, Gravity.NO_GRAVITY, adjustedX, adjustedY);
 
         // Inject down event on the key to mini keyboard.
         long eventTime = SystemClock.uptimeMillis();
         mMiniKeyboardPopupTime = eventTime;
-        if (!isLargeScreen || miniKeys.size() == 1) { // disable fling on large screen; //Jeremy enable fling when popup
-                                                      // keyboard only has 1 key '12,5,20
+        if (miniKeys.size() == 1) {
             MotionEvent downEvent = generateMiniKeyboardMotionEvent(MotionEvent.ACTION_DOWN, popupKey.x
                     + popupKey.width / 2, popupKey.y + popupKey.height / 2, eventTime);
             mMiniKeyboard.onTouchEvent(downEvent);
@@ -299,16 +299,7 @@ final class MiniKeyboardPopup {
      * 其他情況回傳 false，由鍵盤自己處理。
      */
     boolean forwardTouchEvent(MotionEvent me) {
-        if (mMiniKeyboard != null && (!isLargeScreen || mMiniKeyboard.getKeyboard().getKeys().size() == 1)) { // Jeremy
-                                                                                                              // enable
-                                                                                                              // fling
-                                                                                                              // when
-                                                                                                              // popup
-                                                                                                              // keyboard
-                                                                                                              // only
-                                                                                                              // has 1
-                                                                                                              // key
-                                                                                                              // '12,5,20
+        if (mMiniKeyboard != null && mMiniKeyboard.getKeyboard().getKeys().size() == 1) {
             final int action = me.getActionMasked();
             final int pointerCount = me.getPointerCount();
             final long eventTime = me.getEventTime();

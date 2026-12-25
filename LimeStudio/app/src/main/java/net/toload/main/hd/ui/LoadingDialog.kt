@@ -82,14 +82,21 @@ fun LoadingDialog(
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     )
                 } else {
-                    // Determinate (progress bar) style
+                    // Determinate (progress bar) style with percentage
+                    val clamped = progress.coerceIn(0f, 1f)
                     LinearProgressIndicator(
-                        progress = { progress },
+                        progress = { clamped },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(4.dp),
+                            .height(6.dp),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "${(clamped * 100).toInt()}%",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
 

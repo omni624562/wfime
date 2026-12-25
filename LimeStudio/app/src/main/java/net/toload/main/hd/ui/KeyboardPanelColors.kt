@@ -28,8 +28,8 @@ internal data class KeyboardPanelColors(
 internal val DarkKeyboardPanelColors = KeyboardPanelColors(
     background = Color(0xFF111412),              // 與候選列、鍵盤底相同
     bottomBar = Color(0xFF111412),               // 與鍵盤底相同
-    accent = Color(0xFF4CAF50),
-    onAccent = Color.Black,
+    accent = Color(0xFF6CDBAC),                  // md_theme_primary (dark)
+    onAccent = Color(0xFF003826),                // md_theme_onPrimary (dark)
     icon = Color(0xFFE2E2E2),
     secondary = Color(0xFF9E9E9E),
     text = Color.White,
@@ -49,7 +49,7 @@ internal val LightKeyboardPanelColors = KeyboardPanelColors(
     accent = Color(0xFF006C4C),                  // md_theme_primary
     onAccent = Color(0xFFFFFFFF),                // md_theme_onPrimary
     icon = Color(0xFF191C1A),                    // md_theme_onSurface
-    secondary = Color(0xFF707972),               // md_theme_outline
+    secondary = Color(0xFF404943),               // md_theme_onSurfaceVariant（提升淺底對比至 AA 以上）
     text = Color(0xFF191C1A),                    // md_theme_onSurface
     divider = Color.Black.copy(alpha = 0.1f),
     skinToneMark = Color(0xFF707972).copy(alpha = 0.8f), // md_theme_outline @ 80%

@@ -72,6 +72,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.compositionContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -119,7 +121,7 @@ private val DarkCandidateBarColors = CandidateBarColors(
     accent = Color(0xFF80DEEA),
     chipBackground = Color(0xFF1E272C),
     chipBorder = Color(0xFF00796B),
-    disabled = Color(0xFF555555),
+    disabled = Color(0xFF89938B).copy(alpha = 0.65f),
     divider = Color.White.copy(alpha = 0.12f),
     rawKeycodeBackground = Color(0xFF3A3A3A)
 )
@@ -132,7 +134,7 @@ private val LightCandidateBarColors = CandidateBarColors(
     accent = Color(0xFF3E6374),                  // md_theme_tertiary
     chipBackground = Color(0xFFCFE9D9),          // md_theme_secondaryContainer
     chipBorder = Color(0xFF006C4C),              // md_theme_primary
-    disabled = Color(0xFF707972).copy(alpha = 0.5f), // md_theme_outline @ 50%
+    disabled = Color(0xFF707972).copy(alpha = 0.7f), // md_theme_outline @ 70%
     divider = Color.Black.copy(alpha = 0.12f),
     rawKeycodeBackground = Color(0xFFDBE5DD)     // md_theme_surfaceVariant
 )
@@ -410,7 +412,7 @@ open class CandidateView @JvmOverloads constructor(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Assignment,
-                    contentDescription = "Memo",
+                    contentDescription = stringResource(R.string.toolbar_memo),
                     tint = c.icon,
                     modifier = Modifier.size(24.dp)
                 )
@@ -425,7 +427,7 @@ open class CandidateView @JvmOverloads constructor(
             ) {
                 Icon(
                     imageVector = Icons.Default.Mood,
-                    contentDescription = "Emoji",
+                    contentDescription = stringResource(R.string.toolbar_emoji),
                     tint = c.icon,
                     modifier = Modifier.size(24.dp)
                 )
@@ -450,7 +452,7 @@ open class CandidateView @JvmOverloads constructor(
             ) {
                 Icon(
                     imageVector = Icons.Default.ContentPaste,
-                    contentDescription = "Paste",
+                    contentDescription = stringResource(R.string.toolbar_paste),
                     tint = c.icon,
                     modifier = Modifier.size(24.dp)
                 )
@@ -466,7 +468,7 @@ open class CandidateView @JvmOverloads constructor(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Mic,
-                        contentDescription = "Voice input",
+                        contentDescription = stringResource(R.string.toolbar_voice_input),
                         tint = c.icon,
                         modifier = Modifier.size(24.dp)
                     )
@@ -489,7 +491,7 @@ open class CandidateView @JvmOverloads constructor(
             ) {
                 Icon(
                     imageVector = Icons.Default.Settings,
-                    contentDescription = "Settings",
+                    contentDescription = stringResource(R.string.toolbar_settings),
                     tint = c.icon,
                     modifier = Modifier.size(24.dp)
                 )
@@ -543,7 +545,8 @@ open class CandidateView @JvmOverloads constructor(
         // Determine base height: use a premium, stable height of 48dp globally to completely eliminate layout shifting.
         val baseHeight = 48
         
-        val heightDp = (baseHeight * _fontSizeScale).coerceIn(32f, 60f).dp
+        // 下限 44dp，避免「特小」字級時裁切 40dp 工具列圖示
+        val heightDp = (baseHeight * _fontSizeScale).coerceIn(44f, 60f).dp
         
         // Use BoxWithConstraints to handle infinite width constraints gracefully
         androidx.compose.foundation.layout.BoxWithConstraints(
@@ -689,7 +692,7 @@ open class CandidateView @JvmOverloads constructor(
                                 }
 
                                 // Fade edge indicator on right side when more content is available
-                                if (suggestions.isNotEmpty() && !isAtEnd.value && _composingText.isEmpty()) {
+                                if (suggestions.isNotEmpty() && !isAtEnd.value) {
                                     Box(
                                         modifier = Modifier
                                             .align(Alignment.CenterEnd)
@@ -718,71 +721,68 @@ open class CandidateView @JvmOverloads constructor(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxHeight()
-                                        .padding(horizontal = 8.dp)
-                                        .clickable {
+                                        .widthIn(min = 44.dp)
+                                        .clickable(role = Role.Button) {
                                             mService?.clearComposing(true)
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Close,
-                                        contentDescription = "Clear",
+                                        contentDescription = stringResource(R.string.candidate_clear),
                                         tint = c.accent,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
 
-                            // Paging buttons + page indicator (placed at far right, per mockup)
+                            // Paging buttons + page indicator (placed at far right; larger touch targets)
                             if (isDayi && isPhysicalKeyboard && suggestions.isNotEmpty()) {
-                                Column(
+                                val totalPages = (suggestions.size + pageSize - 1) / pageSize
+                                val prevDesc = stringResource(R.string.candidate_prev_page)
+                                val nextDesc = stringResource(R.string.candidate_next_page)
+                                Row(
                                     modifier = Modifier
                                         .fillMaxHeight()
-                                        .padding(horizontal = 8.dp),
-                                    verticalArrangement = Arrangement.Center,
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                                        .padding(horizontal = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    // ▲ Up Arrow Button (Prev Page)
                                     Box(
                                         modifier = Modifier
-                                            .size(22.dp)
-                                            .clip(RoundedCornerShape(4.dp))
+                                            .size(width = 36.dp, height = 36.dp)
+                                            .clip(RoundedCornerShape(6.dp))
                                             .background(if (hasPrevPage) c.chipBackground else Color.Transparent)
-                                            .clickable(enabled = hasPrevPage) { pagePrev() },
+                                            .clickable(enabled = hasPrevPage, role = Role.Button, onClickLabel = prevDesc) { pagePrev() },
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             text = "▲",
                                             color = if (hasPrevPage) c.accent else c.disabled,
-                                            fontSize = (candidateFontSize.value * 0.6f).sp,
+                                            fontSize = (candidateFontSize.value * 0.7f).sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
-                                    // 頁碼指示(目前頁/總頁數)
-                                    val totalPages = (suggestions.size + pageSize - 1) / pageSize
                                     if (totalPages > 1) {
                                         Text(
                                             text = "${currentPage + 1}/$totalPages",
                                             color = c.accent,
-                                            fontSize = (candidateFontSize.value * 0.45f).sp,
-                                            modifier = Modifier.padding(vertical = 1.dp)
+                                            fontSize = (candidateFontSize.value * 0.55f).sp,
+                                            modifier = Modifier.padding(horizontal = 2.dp)
                                         )
-                                    } else {
-                                        Spacer(modifier = Modifier.height(2.dp))
                                     }
-                                    // ▼ Down Arrow Button (Next Page)
                                     Box(
                                         modifier = Modifier
-                                            .size(22.dp)
-                                            .clip(RoundedCornerShape(4.dp))
+                                            .size(width = 36.dp, height = 36.dp)
+                                            .clip(RoundedCornerShape(6.dp))
                                             .background(if (hasNextPage) c.chipBackground else Color.Transparent)
-                                            .clickable(enabled = hasNextPage) { pageNext() },
+                                            .clickable(enabled = hasNextPage, role = Role.Button, onClickLabel = nextDesc) { pageNext() },
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Text(
                                             text = "▼",
                                             color = if (hasNextPage) c.accent else c.disabled,
-                                            fontSize = (candidateFontSize.value * 0.6f).sp,
+                                            fontSize = (candidateFontSize.value * 0.7f).sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }

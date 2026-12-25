@@ -27,11 +27,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import net.toload.main.hd.DBServer
 import net.toload.main.hd.R
 import net.toload.main.hd.limedb.MemoObj
 
 @OptIn(ExperimentalMaterial3Api::class)
+// 「已刪除／復原」列顯示多久
+private const val MEMO_UNDO_TIMEOUT_MS = 5000L
+
 @Composable
 fun MemoPanel(
     dbServer: DBServer,
@@ -40,15 +47,18 @@ fun MemoPanel(
     bottomPaddingDp: Int = 0
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val memos = remember { mutableStateListOf<MemoObj>() }
+    var lastDeletedMemo by remember { mutableStateOf<MemoObj?>(null) }
 
-    // Helper to reload memos from SQLite
-    fun reloadMemos() {
+    // SQLite 讀寫移到 IO 執行緒，避免卡住輸入法畫面
+    suspend fun reloadMemos() {
+        val loaded = withContext(Dispatchers.IO) { dbServer.getMemos() }
         memos.clear()
-        memos.addAll(dbServer.getMemos())
+        memos.addAll(loaded)
     }
 
-    // Load initial list; reload after MemoEditActivity adds a memo (this panel is created only once)
+    // Load initial list; reload after MemoEditActivity adds/edits a memo (this panel is created only once)
     LaunchedEffect(MemoChangeSignal.version) {
         reloadMemos()
     }
@@ -101,9 +111,11 @@ fun MemoPanel(
                     if (clipData != null && clipData.itemCount > 0) {
                         val text = clipData.getItemAt(0).text?.toString() ?: ""
                         if (text.isNotBlank()) {
-                            dbServer.insertMemo(text, 0)
-                            reloadMemos()
-                            Toast.makeText(context, context.getString(R.string.memo_added_from_clipboard), Toast.LENGTH_SHORT).show()
+                            scope.launch {
+                                withContext(Dispatchers.IO) { dbServer.insertMemo(text, 0) }
+                                reloadMemos()
+                                Toast.makeText(context, context.getString(R.string.memo_added_from_clipboard), Toast.LENGTH_SHORT).show()
+                            }
                         } else {
                             Toast.makeText(context, context.getString(R.string.memo_clipboard_no_text), Toast.LENGTH_SHORT).show()
                         }
@@ -114,8 +126,8 @@ fun MemoPanel(
                 colors = ButtonDefaults.textButtonColors(contentColor = accentColor),
                 modifier = Modifier
                     .padding(end = 4.dp)
-                    .height(32.dp)
-                    .border(1.dp, accentColor.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                    .heightIn(min = 36.dp)
+                    .border(1.dp, accentColor.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
                     .padding(horizontal = 4.dp)
             ) {
                 Icon(
@@ -228,10 +240,12 @@ fun MemoPanel(
                                 IconButton(
                                     onClick = {
                                         val newPinnedStatus = if (isPinned) 0 else 1
-                                        dbServer.updateMemoPin(memo.id, newPinnedStatus)
-                                        reloadMemos()
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { dbServer.updateMemoPin(memo.id, newPinnedStatus) }
+                                            reloadMemos()
+                                        }
                                     },
-                                    modifier = Modifier.size(36.dp)
+                                    modifier = Modifier.size(40.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.PushPin,
@@ -241,14 +255,39 @@ fun MemoPanel(
                                     )
                                 }
 
-                                // Delete Button
+                                // Edit Button
                                 IconButton(
                                     onClick = {
-                                        dbServer.deleteMemo(memo.id)
-                                        reloadMemos()
-                                        Toast.makeText(context, context.getString(R.string.memo_deleted), Toast.LENGTH_SHORT).show()
+                                        onBackClick()
+                                        context.startActivity(
+                                            Intent(context, MemoEditActivity::class.java)
+                                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                                .putExtra(MemoEditActivity.EXTRA_MEMO_ID, memo.id)
+                                                .putExtra(MemoEditActivity.EXTRA_MEMO_CONTENT, memo.content)
+                                        )
                                     },
-                                    modifier = Modifier.size(36.dp)
+                                    modifier = Modifier.size(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Edit,
+                                        contentDescription = stringResource(R.string.memo_edit),
+                                        tint = secondaryTextColor,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.width(4.dp))
+
+                                // Delete Button（附帶「復原」列，避免誤刪無法救回）
+                                IconButton(
+                                    onClick = {
+                                        lastDeletedMemo = memo
+                                        scope.launch {
+                                            withContext(Dispatchers.IO) { dbServer.deleteMemo(memo.id) }
+                                            reloadMemos()
+                                        }
+                                    },
+                                    modifier = Modifier.size(40.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
@@ -260,6 +299,46 @@ fun MemoPanel(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // 刪除復原列
+        val deleted = lastDeletedMemo
+        // 過幾秒自動收起；再刪另一筆時重新計時
+        LaunchedEffect(deleted) {
+            if (deleted != null) {
+                delay(MEMO_UNDO_TIMEOUT_MS)
+                lastDeletedMemo = null
+            }
+        }
+        if (deleted != null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(cardBackgroundColor)
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.memo_deleted),
+                    color = panelColors.text,
+                    fontSize = 13.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = {
+                    lastDeletedMemo = null
+                    scope.launch {
+                        withContext(Dispatchers.IO) { dbServer.insertMemo(deleted.content, deleted.pinned) }
+                        reloadMemos()
+                    }
+                }) {
+                    Text(
+                        text = stringResource(R.string.memo_undo),
+                        color = accentColor,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -283,10 +362,10 @@ fun MemoPanel(
                 ) {
                     TextButton(
                         onClick = onBackClick,
-                        modifier = Modifier.height(32.dp)
+                        modifier = Modifier.heightIn(min = 36.dp)
                     ) {
                         Text(
-                            text = "ABC",
+                            text = stringResource(R.string.panel_back_to_keyboard),
                             color = secondaryTextColor,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium

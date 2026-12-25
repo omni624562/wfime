@@ -11,12 +11,18 @@ import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
+import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.util.AttributeSet
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
+import android.widget.PopupWindow
+import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
@@ -34,6 +40,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
@@ -108,10 +115,37 @@ class ComposeKeyboardView @JvmOverloads constructor(context: Context, attrs: Att
     private val composeView = ComposeView(context)
     private val miniPopup: MiniKeyboardPopup
     private val swipeGestures: SwipeGestures
+    private var previewPopup: PopupWindow? = null
+    private var previewText: TextView? = null
+    private val previewOffset = IntArray(2)
+    private val previewHideHandler = Handler(Looper.getMainLooper())
+    private val previewHideRunnable = Runnable { hidePreview() }
 
     init {
         readStyles(attrs)
+        painter.mActionKeyTextColor = ContextCompat.getColor(context, R.color.keyboard_action_key_icon_material3)
         painter.finishStyle(0)
+        if (previewLayout != 0) {
+            try {
+                val tv = LayoutInflater.from(context).inflate(previewLayout, null) as? TextView
+                if (tv != null) {
+                    previewText = tv
+                    previewPopup = PopupWindow(
+                        tv,
+                        WindowManager.LayoutParams.WRAP_CONTENT,
+                        WindowManager.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        isFocusable = false
+                        isTouchable = false
+                        isClippingEnabled = false
+                        setBackgroundDrawable(null)
+                    }
+                }
+            } catch (_: Exception) {
+                previewPopup = null
+                previewText = null
+            }
+        }
         miniPopup = MiniKeyboardPopup(context, object : MiniKeyboardPopup.Host {
             override fun view(): View = this@ComposeKeyboardView
             override fun getKeyboard(): LIMEBaseKeyboard? = this@ComposeKeyboardView.keyboard
@@ -142,6 +176,7 @@ class ComposeKeyboardView @JvmOverloads constructor(context: Context, attrs: Att
                 @Suppress("UNUSED_EXPRESSION") a11yVersion
                 for (key in a11yKeys) {
                     val description = keyDescription(key)
+                    val supportsLongPress = hasLongPressAction(key)
                     Box(
                         Modifier
                             .offset { IntOffset(key.x + paddingLeft, key.y + paddingTop) }
@@ -155,6 +190,11 @@ class ComposeKeyboardView @JvmOverloads constructor(context: Context, attrs: Att
                                 onClick {
                                     typeKeyForAccessibility(key)
                                     true
+                                }
+                                if (supportsLongPress) {
+                                    onLongClick {
+                                        triggerLongPressForAccessibility(key)
+                                    }
                                 }
                             }
                     )
@@ -245,6 +285,7 @@ class ComposeKeyboardView @JvmOverloads constructor(context: Context, attrs: Att
 
     override fun closing() {
         timers.cancelKeyTimers()
+        hidePreview()
         miniPopup.dismissPopupKeyboard()
         buffer = null
         bufferCanvas = null
@@ -286,12 +327,111 @@ class ComposeKeyboardView @JvmOverloads constructor(context: Context, attrs: Att
         frame++
     }
 
-    override fun showPreview(keyIndex: Int, tracker: PointerTracker?) {}
+    override fun showPreview(keyIndex: Int, tracker: PointerTracker?) {
+        if (isMiniKeyboard || miniPopup.isMiniKeyboardOn()) {
+            hidePreview()
+            return
+        }
+        val popup = previewPopup ?: return
+        val tv = previewText ?: return
+        val key = keys?.getOrNull(keyIndex)
+        if (key == null || key.codes == null || key.codes.isEmpty() || shouldSkipPreview(key)) {
+            previewHideHandler.removeCallbacks(previewHideRunnable)
+            previewHideHandler.postDelayed(previewHideRunnable, PREVIEW_DISMISS_DELAY_MS)
+            return
+        }
+        val rawLabel = key.label?.toString()?.let { adjustCase(it)?.toString() } ?: return
+        // 多行鍵（主標籤/字根副標籤）僅預覽主標籤，避免擠成一團
+        val display = if (rawLabel.contains('\n')) rawLabel.substringAfter('\n').trim() else rawLabel.trim()
+        if (display.isEmpty() || windowToken == null) {
+            hidePreview()
+            return
+        }
+        previewHideHandler.removeCallbacks(previewHideRunnable)
+        tv.text = display
+        tv.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
+        val previewW = maxOf(tv.measuredWidth, key.width)
+        val previewH = tv.measuredHeight
+        getLocationInWindow(previewOffset)
+        val x = previewOffset[0] + paddingLeft + key.x + (key.width - previewW) / 2
+        val y = maxOf(0, previewOffset[1] + paddingTop + key.y - previewH)
+        try {
+            if (popup.isShowing) {
+                popup.update(x, y, previewW, previewH)
+            } else {
+                popup.width = previewW
+                popup.height = previewH
+                popup.showAtLocation(this, Gravity.NO_GRAVITY, x, y)
+            }
+        } catch (_: Exception) {
+            // 忽略視窗已回收時的例外
+        }
+    }
+
+    private fun shouldSkipPreview(key: Key): Boolean {
+        val code = key.codes[0]
+        return key.isFunctionalKey ||
+            code == LIMEBaseKeyboard.KEYCODE_SPACE ||
+            code == LIMEBaseKeyboard.KEYCODE_DELETE ||
+            code == LIMEBaseKeyboard.KEYCODE_SHIFT ||
+            code == LIMEBaseKeyboard.KEYCODE_ENTER ||
+            code == LIMEBaseKeyboard.KEYCODE_DONE ||
+            code == LIMEBaseKeyboard.KEYCODE_MODE_CHANGE ||
+            code == KEYCODE_MORE_SYMBOLS ||
+            code == KEYCODE_NEXT_INPUT_METHOD ||
+            code == KEYCODE_TO_ENGLISH ||
+            code == KEYCODE_TO_CHINESE ||
+            code == KEYCODE_OPTIONS
+    }
+
+    private fun hidePreview() {
+        previewHideHandler.removeCallbacks(previewHideRunnable)
+        try {
+            if (previewPopup?.isShowing == true) {
+                previewPopup?.dismiss()
+            }
+        } catch (_: Exception) {
+            // 忽略視窗已回收時的例外
+        }
+    }
 
     // ---- TalkBack ----
 
+    private fun hasLongPressAction(key: Key): Boolean {
+        if (key.codes == null || key.codes.isEmpty()) return false
+        val code = key.codes[0]
+        return key.popupResId != 0 ||
+            code == LIMEBaseKeyboard.KEYCODE_DONE ||
+            code == KEYCODE_TO_ENGLISH ||
+            code == KEYCODE_NEXT_INPUT_METHOD ||
+            code == LIMEBaseKeyboard.KEYCODE_SPACE ||
+            code == LIMEBaseKeyboard.KEYCODE_MODE_CHANGE
+    }
+
+    private fun triggerLongPressForAccessibility(key: Key): Boolean {
+        if (key.codes == null || key.codes.isEmpty()) return false
+        val code = key.codes[0]
+        return when {
+            isMiniKeyboard -> miniPopup.open(key)
+            code == LIMEBaseKeyboard.KEYCODE_DONE || code == KEYCODE_TO_ENGLISH || code == KEYCODE_NEXT_INPUT_METHOD -> {
+                (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker()
+                true
+            }
+            code == LIMEBaseKeyboard.KEYCODE_SPACE -> {
+                listener?.onKey(KEYCODE_SPACE_LONGPRESS, null, 0, 0)
+                true
+            }
+            code == LIMEBaseKeyboard.KEYCODE_MODE_CHANGE -> {
+                listener?.onKey(KEYCODE_SYMBOL_KEYBOARD, null, 0, 0)
+                true
+            }
+            else -> miniPopup.open(key)
+        }
+    }
+
     /** TalkBack 念出的鍵名：功能鍵用固定名稱，其他鍵念鍵上的字（多行標籤以空白隔開）。 */
     fun keyDescription(key: Key): String {
+        if (key.codes == null || key.codes.isEmpty()) return ""
         val label = key.label?.toString()?.replace('\n', ' ')?.trim().orEmpty()
         val res = resources
         return when (key.codes[0]) {
@@ -610,6 +750,7 @@ class ComposeKeyboardView @JvmOverloads constructor(context: Context, attrs: Att
 
         private const val MSG_REPEAT_KEY = 3
         private const val MSG_LONGPRESS_KEY = 4
+        private const val PREVIEW_DISMISS_DELAY_MS = 70L
 
         // LIMEService 的功能鍵碼（鍵盤 XML 裡的 codes）
         private const val KEYCODE_TO_ENGLISH = -9

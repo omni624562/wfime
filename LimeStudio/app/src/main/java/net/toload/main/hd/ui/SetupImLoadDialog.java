@@ -209,14 +209,15 @@ public class SetupImLoadDialog extends DialogFragment {
                 actions.add(new SetupImLoadContent.Action(getResources().getString(R.string.setup_im_dialog_custom),
                         this::selectMappingFile));
 
+                String recommended = " · " + getResources().getString(R.string.setup_im_recommended);
                 if (imtype.equals(Lime.DB_TABLE_PHONETIC)) {
 
                     actions.add(new SetupImLoadContent.Action(
+                            getResources().getString(R.string.l3_im_download_from_phonetic) + " (34,718" + recommended + ")",
+                            () -> downloadAndLoadIm(Lime.DB_TABLE_PHONETIC, Lime.IM_PHONETIC)));
+                    actions.add(new SetupImLoadContent.Action(
                             getResources().getString(R.string.l3_im_download_from_phonetic_big5) + " (15,937)",
                             () -> downloadAndLoadIm(Lime.DB_TABLE_PHONETIC, Lime.IM_PHONETIC_BIG5)));
-                    actions.add(new SetupImLoadContent.Action(
-                            getResources().getString(R.string.l3_im_download_from_phonetic) + " (34,718)",
-                            () -> downloadAndLoadIm(Lime.DB_TABLE_PHONETIC, Lime.IM_PHONETIC)));
                     actions.add(new SetupImLoadContent.Action(
                             getResources().getString(R.string.l3_im_download_from_phonetic_adv_big5) + " (75,884)",
                             () -> downloadAndLoadIm(Lime.DB_TABLE_PHONETIC, Lime.IM_PHONETIC_ADV_BIG5)));
@@ -226,14 +227,14 @@ public class SetupImLoadDialog extends DialogFragment {
                 } else if (imtype.equals(Lime.DB_TABLE_DAYI)) {
 
                     actions.add(new SetupImLoadContent.Action(
-                            getResources().getString(R.string.setup_load_download_dayiuni) + " (32,806)",
-                            () -> downloadAndLoadIm(Lime.DB_TABLE_DAYI, Lime.IM_DAYIUNI)));
-                    actions.add(new SetupImLoadContent.Action(
-                            getResources().getString(R.string.setup_load_download_dayiunip) + " (135,630)",
+                            getResources().getString(R.string.setup_load_download_dayiunip) + " (135,630" + recommended + ")",
                             () -> downloadAndLoadIm(Lime.DB_TABLE_DAYI, Lime.IM_DAYIUNIP)));
                     actions.add(new SetupImLoadContent.Action(
                             getResources().getString(R.string.l3_im_download_from_dayi) + " (23,114)",
                             () -> downloadAndLoadIm(Lime.DB_TABLE_DAYI, Lime.IM_DAYI)));
+                    actions.add(new SetupImLoadContent.Action(
+                            getResources().getString(R.string.setup_load_download_dayiuni) + " (32,806)",
+                            () -> downloadAndLoadIm(Lime.DB_TABLE_DAYI, Lime.IM_DAYIUNI)));
                 }
             }
         }
@@ -261,15 +262,20 @@ public class SetupImLoadDialog extends DialogFragment {
     }
 
     private void onMappingFilePicked(Uri uri) {
-        // uri == null:使用者取消,保留對話框;handler == null:程序被回收後重建,無法繼續
-        if (uri == null || handler == null)
+        if (uri == null)
             return;
+        if (handler == null) {
+            if (activity != null) {
+                showToastMessage(activity.getResources().getString(R.string.setup_im_process_lost), Toast.LENGTH_LONG);
+            }
+            return;
+        }
 
         dismiss();
 
         String name = getDisplayName(uri);
         if (name == null || !isSupportedMappingFile(name)) {
-            showToastMessage(activity.getResources().getString(R.string.error_import_db), Toast.LENGTH_LONG);
+            showToastMessage(activity.getResources().getString(R.string.setup_im_supported_formats, imtype), Toast.LENGTH_LONG);
             return;
         }
 
@@ -488,7 +494,7 @@ public class SetupImLoadDialog extends DialogFragment {
                 @Override
                 public void onError(int code, String source) {
                     if (source != null && !source.isEmpty())
-                        showToastMessage(source, Toast.LENGTH_LONG);
+                        handler.showToastMessage(source, Toast.LENGTH_LONG);
                 }
 
                 @Override

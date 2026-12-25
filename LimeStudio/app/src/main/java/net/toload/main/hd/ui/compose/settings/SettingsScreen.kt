@@ -23,6 +23,12 @@
 package net.toload.main.hd.ui.compose.settings
 
 import android.content.ContextWrapper
+import android.content.Intent
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -30,11 +36,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -45,6 +54,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -53,6 +65,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import net.toload.main.hd.limedb.UserDataBackup
+import net.toload.main.hd.ui.AdaptiveLayout
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -87,7 +100,9 @@ fun SettingsScreen(
     val activity = findMainActivity()
 
     val configuration = LocalConfiguration.current
-    val isTablet = configuration.screenWidthDp >= 600
+    // 與 MainScreen 保持一致：橫向矮螢幕（如手機橫放）仍用單欄，避免側邊欄溢出
+    val isTablet = AdaptiveLayout.isExpandedWidth(configuration) && configuration.screenHeightDp >= 480
+    val navBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     if (isTablet) {
         // 平板雙欄旗艦模式 (Premium Master-Detail Dashboard)
@@ -102,11 +117,12 @@ fun SettingsScreen(
                     .fillMaxSize()
                     .padding(paddingValues)
             ) {
-                // 左側導覽列 Master Panel
+                // 左側導覽列 Master Panel（可垂直捲動避免小平板裁切）
                 Column(
                     modifier = Modifier
-                        .width(320.dp)
+                        .width(268.dp)
                         .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
                         .background(
                             brush = Brush.verticalGradient(
                                 colors = listOf(
@@ -120,7 +136,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
                             shape = RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 16.dp, bottomEnd = 16.dp)
                         )
-                        .padding(vertical = 24.dp, horizontal = 16.dp)
+                        .padding(top = 24.dp, bottom = 16.dp + navBottomPadding, start = 16.dp, end = 16.dp)
                 ) {
                     // Premium Brand Section
                     Row(
@@ -242,9 +258,9 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Info,
+                            imageVector = Icons.AutoMirrored.Filled.HelpOutline,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
@@ -266,10 +282,11 @@ fun SettingsScreen(
                     Crossfade(targetState = selectedIndex, label = "settings_crossfade") { page ->
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 32.dp)
+                            contentPadding = PaddingValues(bottom = 32.dp + navBottomPadding)
                         ) {
                             when (page) {
                                 0 -> {
+                                    item { ImeSetupStatusCard(modifier = Modifier.padding(horizontal = 0.dp)) }
                                     item { PreferenceCategory(title = stringResource(R.string.settings_category_load_mapping)) }
                                     item { ImLoadingCard(activity, uiState, modifier = Modifier.padding(horizontal = 0.dp)) }
                                 }
@@ -301,8 +318,13 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
-                contentPadding = PaddingValues(bottom = 24.dp)
+                contentPadding = PaddingValues(bottom = 24.dp + navBottomPadding)
             ) {
+                // 首次啟用／切換輸入法引導
+                item {
+                    ImeSetupStatusCard()
+                }
+
                 // 載入輸入法
                 item {
                     ImLoadingCard(activity, uiState)
@@ -375,6 +397,129 @@ private fun UserDataBackupPreferences() {
         summary = stringResource(R.string.user_data_import_entry_summary),
         onClick = { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) }
     )
+}
+
+/**
+ * 首次啟用與切換輸入法狀態引導卡片：偵測系統是否已啟用並選取麥田輸入法，
+ * 從系統設定返回，或在輸入法選單切換後（不會觸發 ON_RESUME）自動重新檢查。
+ */
+@Composable
+private fun ImeSetupStatusCard(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    fun checkImeStatus(): Pair<Boolean, Boolean> {
+        val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            ?: return false to false
+        val pkg = context.packageName
+        val enabled = imm.enabledInputMethodList.any { it.packageName == pkg }
+        val defaultIme = Settings.Secure.getString(context.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD) ?: ""
+        val selected = defaultIme.startsWith("$pkg/")
+        return enabled to selected
+    }
+
+    var status by remember { mutableStateOf(checkImeStatus()) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                status = checkImeStatus()
+            }
+        }
+        val imeObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+            override fun onChange(selfChange: Boolean) {
+                status = checkImeStatus()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        context.contentResolver.registerContentObserver(
+            Settings.Secure.getUriFor(Settings.Secure.DEFAULT_INPUT_METHOD), false, imeObserver)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            context.contentResolver.unregisterContentObserver(imeObserver)
+        }
+    }
+
+    val (isEnabled, isSelected) = status
+    if (isEnabled && isSelected) return
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(16.dp)
+            ),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+        ),
+        shape = RoundedCornerShape(16.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Keyboard,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.setup_status_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+
+            if (!isEnabled) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.setup_status_enable_step),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    )
+                    Button(
+                        onClick = {
+                            context.startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        },
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(stringResource(R.string.setup_status_enable_button))
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.setup_status_select_step),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.weight(1f).padding(end = 8.dp)
+                    )
+                    Button(
+                        onClick = {
+                            val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                            imm?.showInputMethodPicker()
+                        },
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(stringResource(R.string.setup_status_select_button))
+                    }
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -452,35 +597,32 @@ fun ImLoadingCard(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (uiState.isPhoneticImported)
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
+                            MaterialTheme.colorScheme.secondaryContainer
                         else
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.primary,
+                        contentColor = if (uiState.isPhoneticImported)
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        else
+                            MaterialTheme.colorScheme.onPrimary
                     ),
                     border = if (uiState.isPhoneticImported) BorderStroke(
                         width = 1.dp,
-                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
                     ) else null
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .background(
-                                    color = if (uiState.isPhoneticImported) Color(0xFF00E676) else Color.Gray,
-                                    shape = CircleShape
-                                )
+                        Icon(
+                            imageVector = if (uiState.isPhoneticImported) Icons.Default.CheckCircle else Icons.Default.CloudDownload,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (uiState.isPhoneticImported) stringResource(R.string.settings_phonetic_loaded) else stringResource(R.string.settings_phonetic_load),
-                            fontWeight = FontWeight.Bold,
-                            color = if (uiState.isPhoneticImported)
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            else
-                                MaterialTheme.colorScheme.onPrimary
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -492,35 +634,32 @@ fun ImLoadingCard(
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (uiState.isDayiImported)
-                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f)
+                            MaterialTheme.colorScheme.secondaryContainer
                         else
-                            MaterialTheme.colorScheme.primary
+                            MaterialTheme.colorScheme.primary,
+                        contentColor = if (uiState.isDayiImported)
+                            MaterialTheme.colorScheme.onSecondaryContainer
+                        else
+                            MaterialTheme.colorScheme.onPrimary
                     ),
                     border = if (uiState.isDayiImported) BorderStroke(
                         width = 1.dp,
-                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
                     ) else null
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .background(
-                                    color = if (uiState.isDayiImported) Color(0xFF00E676) else Color.Gray,
-                                    shape = CircleShape
-                                )
+                        Icon(
+                            imageVector = if (uiState.isDayiImported) Icons.Default.CheckCircle else Icons.Default.CloudDownload,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (uiState.isDayiImported) stringResource(R.string.settings_dayi_loaded) else stringResource(R.string.settings_dayi_load),
-                            fontWeight = FontWeight.Bold,
-                            color = if (uiState.isDayiImported)
-                                MaterialTheme.colorScheme.onSecondaryContainer
-                            else
-                                MaterialTheme.colorScheme.onPrimary
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -708,7 +847,7 @@ fun KeyboardSettingsSection(
         }
 
         // 快捷鍵速查:把散落在程式裡的隱藏快捷鍵公開給使用者
-        PreferenceCardGroup(title = stringResource(R.string.settings_group_shortcuts), icon = Icons.Default.Info) {
+        PreferenceCardGroup(title = stringResource(R.string.settings_group_shortcuts), icon = Icons.Default.Bolt) {
             val shortcuts = listOf(
                 stringResource(R.string.shortcut_globe_key) to stringResource(R.string.shortcut_globe_key_desc),
                 stringResource(R.string.shortcut_double_shift) to stringResource(R.string.shortcut_double_shift_desc),
@@ -816,7 +955,10 @@ fun ImSettingsSection(
                             modifier = Modifier
                                 .size(8.dp)
                                 .background(
-                                    color = if (uiState.dayiSmartSelection) Color(0xFF00E676) else Color.Gray,
+                                    color = if (uiState.dayiSmartSelection)
+                                        MaterialTheme.colorScheme.primary
+                                    else
+                                        MaterialTheme.colorScheme.outline,
                                     shape = CircleShape
                                 )
                         )
@@ -969,15 +1111,17 @@ fun MappingSettingsSection(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier) {
-        // Group 1: 聯想字與同音字輔助
+        // Group 1: 關聯字與聯想詞設定
         PreferenceCardGroup(title = stringResource(R.string.settings_group_related_homophone), icon = Icons.Default.Translate) {
             val similiarEntries = stringArrayResource(R.array.similiar_codes)
+            val similiarLabels = stringArrayResource(R.array.similiar_codes_labels)
             ListPreference(
                 title = stringResource(R.string.similiar_list),
-                summary = uiState.similiarList,
+                summary = similiarLabels.getOrNull(similiarEntries.indexOf(uiState.similiarList))
+                    ?: uiState.similiarList,
                 selectedValue = uiState.similiarList,
                 entries = similiarEntries.toList(),
-                labels = similiarEntries.toList(),
+                labels = similiarLabels.toList(),
                 onValueSelected = { viewModel.setSimiliarList(it) },
                 dialogTitle = stringResource(R.string.similiar_list)
             )
@@ -993,7 +1137,7 @@ fun MappingSettingsSection(
         }
 
         // Group 2: 英文關聯字典
-        PreferenceCardGroup(title = stringResource(R.string.settings_group_english_suggestion), icon = Icons.Default.Info) {
+        PreferenceCardGroup(title = stringResource(R.string.settings_group_english_suggestion), icon = Icons.Default.Spellcheck) {
             SwitchPreference(
                 title = stringResource(R.string.enable_english_dictionary),
                 summary = stringResource(R.string.enable_english_dictionary_summary),
@@ -1085,9 +1229,10 @@ fun MappingSettingsSection(
                 checked = uiState.physicalKeyboardSort,
                 onCheckedChange = { viewModel.setPhysicalKeyboardSort(it) }
             )
+        }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
-
+        // Group 4: 字根對應規則
+        PreferenceCardGroup(title = stringResource(R.string.settings_group_code_rules), icon = Icons.Default.Code) {
             SwitchPreference(
                 title = stringResource(R.string.accept_number_index),
                 summary = stringResource(R.string.accept_number_index_summary),
