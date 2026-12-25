@@ -195,7 +195,7 @@ fun EmojiPicker(
             // 搜尋模式:查詢列 + 結果格 + 迷你鍵盤
             EmojiSearchPane(
                 query = searchQuery,
-                onQueryChange = { searchQuery = it },
+                onQueryEdit = { edit -> searchQuery = edit(searchQuery) },
                 onClose = { searchMode = false },
                 tonePrefs = tonePrefs,
                 onToneSelected = { base, tone ->
@@ -381,11 +381,12 @@ fun EmojiGridItem(
  * 搜尋面板:查詢列 + 結果格 + 迷你 QWERTY。
  * 選擇器位於輸入法視窗內,無法呼叫輸入法自己輸入,故內建英文迷你鍵盤;
  * 比對對象為 CLDR 英文關鍵字(emojis.json 的 keywords)。
+ * onQueryEdit 傳「怎麼改」而不是改好的字串:連按很快時畫面還沒更新,query 仍是舊的,直接接上去會掉字。
  */
 @Composable
 fun EmojiSearchPane(
     query: String,
-    onQueryChange: (String) -> Unit,
+    onQueryEdit: ((String) -> String) -> Unit,
     onClose: () -> Unit,
     tonePrefs: Map<String, String>,
     onToneSelected: (String, String?) -> Unit,
@@ -400,17 +401,13 @@ fun EmojiSearchPane(
             android.content.res.Configuration.HARDKEYBOARDHIDDEN_NO
 
     // 讓實體鍵盤也能輸入搜尋:註冊橋接,LIMEService.onKeyDown 會把
-    // a-z/空白/倒退/Esc 餵進來(用 rememberUpdatedState 避免閉包吃到舊 query)
-    val currentQuery = rememberUpdatedState(query)
-    val currentOnQueryChange = rememberUpdatedState(onQueryChange)
+    // a-z/空白/倒退/Esc 餵進來
+    val currentOnQueryEdit = rememberUpdatedState(onQueryEdit)
     val currentOnClose = rememberUpdatedState(onClose)
     DisposableEffect(Unit) {
         EmojiSearchBridge.activate(
-            onChar = { c -> currentOnQueryChange.value(currentQuery.value + c) },
-            onBackspace = {
-                if (currentQuery.value.isNotEmpty())
-                    currentOnQueryChange.value(currentQuery.value.dropLast(1))
-            },
+            onChar = { c -> currentOnQueryEdit.value { it + c } },
+            onBackspace = { currentOnQueryEdit.value { it.dropLast(1) } },
             onClose = { currentOnClose.value() }
         )
         onDispose { EmojiSearchBridge.deactivate() }
@@ -496,7 +493,7 @@ fun EmojiSearchPane(
         // 迷你 QWERTY(英文);接實體鍵盤時不顯示，補上空白鍵支援雙詞關鍵字搜尋
         if (!hasHardKeyboard) {
             MiniQwerty(
-                onKey = { c -> onQueryChange(query + c) }
+                onKey = { c -> onQueryEdit { it + c } }
             )
         }
     }
