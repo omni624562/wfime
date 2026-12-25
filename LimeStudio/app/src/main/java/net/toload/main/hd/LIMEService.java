@@ -885,6 +885,15 @@ public class LIMEService extends InputMethodService implements
         }
     }
 
+    /**
+     * 實體鍵盤是否要送進表情符號搜尋框。面板關閉時只是隱藏，搜尋狀態還留著，
+     * 所以還要確認面板正在顯示，否則之後打的字都會被吃掉。
+     */
+    private boolean isEmojiSearchCapturingKeys() {
+        return net.toload.main.hd.ui.EmojiSearchBridge.INSTANCE.isActive()
+                && mEmojiKeyboardView != null && mEmojiKeyboardView.isShown();
+    }
+
     public void closeEmojiPicker() {
         if (DEBUG) Log.d("EMOJI_DEBUG", "=== closeEmojiPicker() called ===");
         if (mEmojiKeyboardView != null && mEmojiKeyboardView.getVisibility() == View.VISIBLE) {
@@ -1516,7 +1525,7 @@ public class LIMEService extends InputMethodService implements
 
         // emoji 選擇器搜尋模式作用中:實體鍵盤 a-z/空白/倒退/Esc 直接餵給
         // 搜尋框(EmojiSearchBridge),不進 IME 組字管線
-        if (net.toload.main.hd.ui.EmojiSearchBridge.INSTANCE.isActive()
+        if (isEmojiSearchCapturingKeys()
                 && !event.isCtrlPressed() && !event.isAltPressed() && !event.isMetaPressed()) {
             if (keyCode >= KeyEvent.KEYCODE_A && keyCode <= KeyEvent.KEYCODE_Z) {
                 net.toload.main.hd.ui.EmojiSearchBridge.sendChar(
@@ -2052,7 +2061,7 @@ public class LIMEService extends InputMethodService implements
             );
 
         // emoji 搜尋模式:onKeyDown 已消化的按鍵,放開事件也一併消化避免副作用
-        if (net.toload.main.hd.ui.EmojiSearchBridge.INSTANCE.isActive()
+        if (isEmojiSearchCapturingKeys()
                 && ((keyCode >= KeyEvent.KEYCODE_A && keyCode <= KeyEvent.KEYCODE_Z)
                         || keyCode == KeyEvent.KEYCODE_SPACE
                         || keyCode == KeyEvent.KEYCODE_DEL
