@@ -699,6 +699,14 @@ public class LIMEService extends InputMethodService implements
                 Log.e("KBD_DEBUG", "FAILED to add mMemoKeyboardView to container: " + e.getMessage(), e);
             }
         }
+
+        // 上面剛把鍵盤設回顯示;表情或備忘錄面板還開著(例如轉向)時要藏回去,否則比面板高的部分會露出來。
+        // 關閉面板時會再顯示
+        if ((mEmojiKeyboardView != null && mEmojiKeyboardView.getVisibility() == View.VISIBLE)
+                || (mMemoKeyboardView != null && mMemoKeyboardView.getVisibility() == View.VISIBLE)) {
+            if (mCandidateInInputView != null) mCandidateInInputView.setVisibility(View.GONE);
+            if (mInputView != null) mInputView.asView().setVisibility(View.GONE);
+        }
     }
 
 
